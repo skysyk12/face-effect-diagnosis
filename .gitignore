@@ -17,3 +17,6 @@ dist/
 images/
 *.db
 *.sqlite
+
+# local app state (sqlite wal/shm, backups, secrets)
+data/

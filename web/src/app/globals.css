@@ -1,0 +1,194 @@
+@import "tailwindcss";
+
+/* ===== Lumina theme — Apple-inspired, ported from ui_theme.py ===== */
+
+:root {
+  --lumina-bg: #f5f5f7;
+  --lumina-surface: #ffffff;
+  --lumina-text: #1d1d1f;
+  --lumina-text-secondary: #6b6b6b;
+  --lumina-text-tertiary: #86868b;
+  --lumina-border: rgba(0, 0, 0, 0.06);
+  --lumina-blue: #0071e3;
+  --lumina-blue-hover: #0077ed;
+  --lumina-blue-soft: rgba(0, 113, 227, 0.1);
+  --lumina-red: #ff2d55;
+  --lumina-red-soft: #fce8e6;
+  --lumina-red-soft-chip: rgba(232, 180, 188, 0.2);
+  --lumina-green: #1e8e3e;
+  --lumina-green-soft: #e6f4ea;
+  --lumina-purple: #5856d6;
+  --lumina-purple-soft-chip: rgba(201, 184, 217, 0.2);
+  --lumina-orange: #ff9500;
+  --lumina-tip-bg: rgba(232, 180, 188, 0.12);
+
+  /* Chip palette (profile 档案页 8 类芯片，颜色与旧版一致) */
+  --lumina-chip-orange: #ff9500;
+  --lumina-chip-red: #ff2d55;
+  --lumina-chip-magenta: #af52de;
+  --lumina-chip-danger: #ff3b30;
+  --lumina-chip-blue: #007aff;
+  --lumina-chip-green: #34c759;
+  --lumina-chip-purple: #5856d6;
+  --lumina-chip-teal: #00c7be;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--lumina-bg);
+  color: var(--lumina-text);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  letter-spacing: -0.01em;
+}
+
+/* Cards */
+.lumina-card {
+  background: var(--lumina-surface);
+  border-radius: 1.25rem;
+  border: 1px solid var(--lumina-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 4px 16px rgba(0, 0, 0, 0.03);
+}
+
+.lumina-card-header {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--lumina-text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.lumina-card-value {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.lumina-card-subtitle {
+  font-size: 0.78rem;
+  color: var(--lumina-text-tertiary);
+}
+
+/* Buttons */
+.lumina-btn-primary {
+  background: var(--lumina-blue);
+  color: #fff;
+  border: none;
+  border-radius: 999px;
+  height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+  transition: background 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.lumina-btn-primary:hover:not(:disabled) {
+  background: var(--lumina-blue-hover);
+}
+
+.lumina-btn-primary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.lumina-btn-secondary {
+  background: transparent;
+  border: none;
+  color: var(--lumina-blue);
+  font-size: 14px;
+}
+
+.lumina-btn-secondary:hover {
+  text-decoration: underline;
+}
+
+/* Inputs */
+.lumina-input {
+  background: #fff;
+  border: 1px solid #d2d2d7;
+  border-radius: 12px;
+  height: 44px;
+  font-size: 16px;
+  color: var(--lumina-text);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  outline: none;
+}
+
+.lumina-input:focus {
+  border-color: var(--lumina-blue);
+  box-shadow: 0 0 0 4px rgba(0, 113, 227, 0.1);
+}
+
+.lumina-input::placeholder {
+  color: var(--lumina-text-tertiary);
+}
+
+/* Chips */
+.lumina-chip {
+  display: inline-block;
+  margin: 0 0.35rem 0.35rem 0;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+}
+
+/* Scrollbars — subtle, Apple-like */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* Chat messages */
+.chat-bubble-user {
+  background: var(--lumina-blue);
+  color: #fff;
+  border-radius: 18px 18px 4px 18px;
+}
+
+.chat-bubble-ai {
+  background: var(--lumina-surface);
+  border: 1px solid var(--lumina-border);
+  border-radius: 18px 18px 18px 4px;
+}
+
+.chat-bubble-ai p {
+  margin: 0.35rem 0;
+}
+
+.chat-bubble-ai ul,
+.chat-bubble-ai ol {
+  margin: 0.35rem 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.chat-bubble-ai ol {
+  list-style: decimal;
+}
+
+.chat-bubble-ai h1,
+.chat-bubble-ai h2,
+.chat-bubble-ai h3 {
+  font-weight: 600;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.chat-bubble-ai code {
+  background: rgba(0, 0, 0, 0.05);
+  padding: 0.1rem 0.3rem;
+  border-radius: 6px;
+  font-size: 0.85em;
+}

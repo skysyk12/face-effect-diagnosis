@@ -1,0 +1,199 @@
+import type {
+  ArchiveEvent,
+  InsightsPayload,
+  LogRow,
+  PhotoEntry,
+  ProductRow,
+  RoutineStepRow,
+} from "@/types";
+import type { RoutineCompletionRow } from "@/types";
+import type { ModelInfo, ProviderInfo } from "@/lib/ai/models";
+import type {
+  AgentMessage,
+  Conversation,
+  StoredAgentMessage,
+  TurnEvent,
+  WrittenLogData,
+} from "@/lib/agent/types";
+import type { ModelSelection } from "@/lib/modelSelection";
+
+/**
+ * Typed API client — the single place the frontend touches the network.
+ * Every endpoint's request/response shape lives here.
+ */
+
+export interface AgentTurnResponse {
+  conversationId: number;
+  userMessageId: number;
+  assistantMessage: AgentMessage;
+  events: TurnEvent[];
+  writtenData: WrittenLogData[];
+}
+
+export interface UploadedPhoto {
+  id: number;
+  url: string;
+  date: string;
+  side: string;
+  file: string;
+}
+
+export interface ModelsResponse {
+  models: Record<string, ProviderInfo>;
+  defaults: ModelSelection;
+}
+
+export interface ModelInfoWithCaps extends ModelInfo {}
+
+async function request<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, init);
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  let data: unknown = undefined;
+  try {
+    data = text ? JSON.parse(text) : undefined;
+  } catch {
+    /* non-JSON error body */
+  }
+  if (!res.ok) {
+    const message =
+      data && typeof data === "object" && "error" in data
+        ? String((data as { error: unknown }).error)
+        : `请求失败 (${res.status})`;
+    throw new Error(message);
+  }
+  return data as T;
+}
+
+function postJson<T>(url: string, body: unknown): Promise<T> {
+  return request<T>(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+export const api = {
+  // ===== Conversations / agent =====
+  listConversations: () =>
+    request<{ conversations: Conversation[] }>("/api/conversations"),
+
+  getConversation: (id: number) =>
+    request<{ conversation: Conversation; messages: StoredAgentMessage[] }>(
+      `/api/conversations/${id}`,
+    ),
+
+  createConversation: () =>
+    postJson<{ conversation: Conversation; turn: AgentTurnResponse | null }>(
+      "/api/conversations",
+      {},
+    ),
+
+  deleteConversation: (id: number) =>
+    request<void>(`/api/conversations/${id}`, { method: "DELETE" }),
+
+  sendMessage: (
+    id: number,
+    body: { text: string; photoIds?: number[]; provider?: string; model?: string },
+  ) => postJson<AgentTurnResponse>(`/api/conversations/${id}/messages`, body),
+
+  // ===== Photos =====
+  uploadPhotos: (files: File[]) => {
+    const form = new FormData();
+    for (const f of files) form.append("files", f);
+    return request<{ photos: UploadedPhoto[]; errors: { file: string; error: string }[] }>(
+      "/api/photos",
+      { method: "POST", body: form },
+    );
+  },
+
+  // ===== Data views =====
+  getLogs: (days: number) =>
+    request<{ logs: LogRow[]; photos: PhotoEntry[] }>(`/api/logs?days=${days}`),
+
+  getArchive: () =>
+    request<{ archive: Record<string, unknown>; events: ArchiveEvent[] }>("/api/archive"),
+
+  getModels: () => request<ModelsResponse>("/api/models"),
+
+  syncInbox: () =>
+    postJson<{ messages?: { text: string; error: boolean }[] }>("/api/sync-inbox", {}),
+
+  // ===== Insights =====
+  getInsights: (days: number) => request<InsightsPayload>(`/api/insights?days=${days}`),
+
+  // ===== Products =====
+  listProducts: () => request<{ products: ProductRow[] }>("/api/products"),
+
+  createProduct: (body: {
+    name: string;
+    brand?: string | null;
+    category: string;
+    date_started?: string | null;
+    is_active?: boolean;
+    price?: number | null;
+    ingredients?: string | null;
+    notes?: string | null;
+  }) => postJson<{ product: ProductRow }>("/api/products", body),
+
+  updateProduct: (id: number, patch: Record<string, unknown>) =>
+    request<{ product: ProductRow }>(`/api/products/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    }),
+
+  deleteProduct: (id: number) => request<void>(`/api/products/${id}`, { method: "DELETE" }),
+
+  // ===== Routine =====
+  getRoutine: () =>
+    request<{
+      morning: RoutineStepRow[];
+      evening: RoutineStepRow[];
+      streaks: { morning: number; evening: number };
+      todayCompleted: { morning: boolean; evening: boolean };
+      recentCompletions: RoutineCompletionRow[];
+    }>("/api/routine"),
+
+  addRoutineStep: (body: {
+    routine_type: "morning" | "evening";
+    product_id?: number;
+    product_name?: string;
+    category?: string;
+    step_order?: number;
+    notes?: string | null;
+  }) => postJson<{ step: RoutineStepRow }>("/api/routine/steps", body),
+
+  updateRoutineStep: (id: number, patch: Record<string, unknown>) =>
+    request<{ step: RoutineStepRow }>(`/api/routine/steps/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    }),
+
+  swapRoutineSteps: (id: number, otherId: number) =>
+    request<{ ok: boolean }>(`/api/routine/steps/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ swap_with: otherId }),
+    }),
+
+  deleteRoutineStep: (id: number) =>
+    request<void>(`/api/routine/steps/${id}`, { method: "DELETE" }),
+
+  completeRoutine: (routineType: "morning" | "evening", date?: string) =>
+    postJson<{ created: boolean }>("/api/routine/completions", {
+      routine_type: routineType,
+      ...(date ? { date } : {}),
+    }),
+
+  getRoutineSuggestions: (body: {
+    skin_type: string;
+    concerns: string[];
+    current_products?: string;
+    budget: string;
+    provider?: string;
+    model?: string;
+  }) =>
+    postJson<{ suggestion: string }>("/api/routine/suggestions", body),
+};
