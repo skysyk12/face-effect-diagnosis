@@ -63,11 +63,11 @@ export async function extractSkinMetrics(
 ): Promise<Record<string, unknown> | null> {
   if (!fs.existsSync(imagePath)) return null;
 
-  if (provider === "deepseek" || !modelSupportsVision(provider, model)) {
+  if (!modelSupportsVision(provider, model)) {
     return {
       redness: 5,
       acne_count: 0,
-      summary: `当前模型 ${model} 不支持图片分析，请切换到多模态模型（如 qwen-vl-max-latest 或 gemini-2.5-flash）。`,
+      summary: `当前模型 ${model} 不支持图片分析，请切换到多模态模型（如 deepseek-flash、qwen-vl-max-latest）。`,
     };
   }
 

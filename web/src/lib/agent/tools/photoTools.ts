@@ -64,7 +64,7 @@ export const analyzePhotoTool = defineTool({
       return {
         result: {
           ok: false,
-          message: `当前模型 ${ctx.model} 是纯文本模型，无法查看图片。请如实告诉用户无法分析照片，并建议切换到多模态模型（qwen-vl-max-latest 或 gemini-2.5-flash）。`,
+          message: `当前模型 ${ctx.model} 是纯文本模型，无法查看图片。请如实告诉用户无法分析照片，并建议切换到多模态模型（如 deepseek-flash、qwen-vl-max-latest）。`,
         },
         display: `当前模型无法分析照片 #${photo.id}`,
       };

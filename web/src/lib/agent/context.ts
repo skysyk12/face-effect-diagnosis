@@ -24,7 +24,7 @@ export function buildSystemPrompt(userId: number, provider: string, model: strin
 
   const visionLine = modelSupportsVision(provider, model)
     ? "当前模型支持查看图片（用户上传的照片会直接附在消息里）。"
-    : "当前模型是纯文本模型，无法查看图片；用户上传照片时请如实说明，并建议切换多模态模型（qwen-vl-max-latest / gemini-2.5-flash）。";
+    : "当前模型是纯文本模型，无法查看图片；用户上传照片时请如实说明，并建议切换多模态模型（deepseek-flash / qwen-vl-max-latest）。";
 
   return `你是 Lumina，用户的私人皮肤管理 AI 助手（单用户应用，当前用户即唯一用户）。
 今天是 ${today} ${weekday}。

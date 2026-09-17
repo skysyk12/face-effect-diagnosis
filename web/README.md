@@ -63,7 +63,7 @@
 
 ## 📌 项目背景
 
-Lumina（面部效果诊断）原为 Python + Streamlit 应用。2026-09 已完成向 **Next.js 全栈（React 19 + TypeScript + Tailwind v4）** 的整体重构，代码位于 `web/`，纯 TypeScript、零 Python 依赖。原 Python 文件仍保留在项目根目录未删除（见「待办」）。
+Lumina（面部效果诊断）原为 Python + Streamlit 应用。2026-09 已完成向 **Next.js 全栈（React 19 + TypeScript + Tailwind v4）** 的整体重构，代码位于 `web/`，纯 TypeScript、零 Python 依赖。旧 Python 代码已于 Phase 7（2026-09-17）全部删除，git 历史可找回。
 
 ## 🚀 快速开始
 
@@ -76,44 +76,14 @@ npm run build && npm run start   # 生产模式
 ```
 
 - **无需登录**，打开即用（单用户模式）
-- 数据：直接读写根目录 `data/dermaguard.db` + `images/`（与旧版共用，历史数据完整保留）
+- 数据：直接读写根目录 `data/dermaguard.db` + `images/`（历史数据完整保留）
 - 密钥：读取根目录 `.env`（`DASHSCOPE_API_KEY` / `GOOGLE_API_KEY` / `DEEPSEEK_API_KEY` / `QWEN_MODEL` / `GEMINI_API_ENDPOINT`）
 
 ---
 
-## ✅ 已完成（重构进度）
+## 🗃️ 历史：初始 Next.js 重构（2026-09 上旬，已被 AI-Native 重构取代）
 
-### Phase 1 — 脚手架与基础设施
-- [x] Next.js 15 (App Router) + TS + Tailwind v4 脚手架，`next.config.ts` 配置原生模块外置（better-sqlite3 / sharp）
-- [x] 路径解析 `lib/paths.ts`（LUMINA_ROOT 指向项目根，兼容相对/绝对图片路径）
-- [x] 环境变量 `lib/env.ts`（优先 `web/.env.local`，回退根目录 `.env`）
-
-### Phase 2 — 数据层（`lib/db.ts`）
-- [x] better-sqlite3 移植 `database.py` 全部逻辑，同库同表（logs / user_archives / user_archive_events 等）
-- [x] 日志 upsert、AI 部分更新（保留已有睡眠/照片）、diet_tags 解析
-- [x] 用户档案读写与合并去重逻辑
-- [x] 收件箱健康数据同步（`api/sync-inbox`，iCloud `DermaGuard/inbox` → 入库 → 归档 `data/processed/`，已端到端验证）
-
-### Phase 3 — AI 层（`lib/ai/`）
-- [x] 三家 Provider 调用（Qwen/DashScope、Gemini 含代理支持、DeepSeek），fetch + AbortController 超时
-- [x] 照片分析 `extractSkinMetrics`、左右脸检测 `detectFaceSide`（提示词逐字移植）
-- [x] Quick Log 对话 `[LOG_DATA]` 协议（信息齐全自动入库）
-- [x] 档案提炼 `extractProfileUpdate`（每轮对话后自动更新跨会话记忆）
-- [x] 模型目录 `lib/ai/models.ts`（Qwen 3 / Gemini 2 / DeepSeek 2），侧边栏可切换，localStorage 持久化
-
-### Phase 4 — 页面 UI（Apple 风格主题）
-- [x] 登录页（后被移除，见 Phase 6）
-- [x] **首页**：照片拖拽/点击上传（HEIC 前端 heic2any 转 JPEG）+ AI 分析结果卡片 + Quick Log 聊天（markdown 渲染、保存确认、重新开始）+ Tips
-- [x] **时间线**：Grid / Timeline（横向滚动）/ Compare（前后对比 + 变化摘要）三视图，时间范围筛选
-- [x] **档案页**：latest_state、follow-up、8 类芯片区（颜色与旧版一致）、档案事件流
-- [x] 侧边栏：导航 + 模型选择器（Free/Paid、Multimodal 徽章）+ Pro Tip
-
-### Phase 5 — 图片服务
-- [x] `/api/images` 带路径穿越防护；遗留 HEIC 尝试服务端转换，失败给占位图
-
-### Phase 6 — 移除账号体系（2026-09-15）
-- [x] 删除登录/注册页、`lib/auth.ts`、`/api/auth/*`
-- [x] 单用户模式：所有读写固定主用户 ID（`db.getPrimaryUserId()`，即原 user_id=1），历史数据零损失
+最初的重构轮次（脚手架 / `lib/db.ts` 数据层移植 / 三家 Provider / 首页+Quick Log `[LOG_DATA]` 协议 / 图片服务 / 移除账号体系），其中大部分实现已被上方 AI-Native 重构（Phase 0-6）替换：`[LOG_DATA]` 文本协议 → tool-calling、`lib/db.ts` → `lib/db/` 模块、QuickLogExperience → Chat。详细历史见 git log 与 `~/.claude/plans/immutable-juggling-hammock.md`。
 
 ---
 
@@ -121,23 +91,24 @@ npm run build && npm run start   # 生产模式
 
 | 功能 | 状态 |
 |---|---|
-| 登录移除后页面免登录访问 | ✅ 已验证 |
-| 历史日志/照片/档案读取 | ✅ 已验证（4 条日志、17 张照片、档案完整） |
+| 六页面（对话/时间线/洞察/产品/流程/档案） | ✅ 已验证（Playwright DOM 级 18/18，2026-09-17） |
+| 历史日志/照片/档案读取 | ✅ 已验证 |
 | 图片服务 + 路径穿越防护 | ✅ 已验证 |
-| DeepSeek 对话链路（含 `[LOG_DATA]` 协议） | ✅ 已验证（真实 API 调用成功） |
+| DeepSeek Agent 全链路（11 工具，含 list_products 实测） | ✅ 已验证（真实 API 调用成功） |
+| Routine AI 建议（档案+产品+统计注入） | ✅ 已验证（真实 API 调用成功） |
 | iCloud 收件箱同步 | ✅ 已验证（含归档） |
-| **照片视觉分析（capture）** | ⚠️ 代码已就绪，**未真机验证** —— 被 API key 问题挡住（见下） |
+| **多模态照片分析（deepseek-flash V4.1 + analyze_photo）** | ✅ 已验证（2026-09-17 真机：照片 #11 分析成功并持久化，v4-pro 纯文本降级正常） |
 
 ## ⚠️ 已知问题（恢复开发时先看这里）
 
-1. **`GOOGLE_API_KEY` 已失效**（`API key not valid`）；DashScope 已于 2026-09-17 恢复可用；DeepSeek ✅ 正常。**多模态照片分析链路（qwen-vl 模型 + analyze_photo）尚未真机验证**
+1. **DeepSeek 模型线已更新（2026-09-17）**：API 只剩 `deepseek-flash`（= V4.1-Flash，**多模态** + 工具调用，已实测看图/分析全链路）和 `deepseek-v4-pro`（纯文本 + 工具调用）。旧 `deepseek-chat` 会被 API 静默重定向到 flash，目录中已移除，**默认模型已切换为 deepseek-flash**。`GOOGLE_API_KEY` 仍失效；DashScope 可用（qwen-vl 路线同样就绪）
 2. 旧库中 1 个 HEIC 文件（2026-01-19）在时间线显示占位图（libvips 预编译版不能解码 H.265 HEIC），不影响其他功能
 3. build 时有一个无害警告：检测到多个 lockfile（上级目录 `AI agnets/package-lock.json`），可通过设置 `outputFileTracingRoot` 消除
 
 ## 📋 待办 / 下一步建议
 
-- [ ] **真机验证多模态照片分析**（qwen-vl-max-latest / qwen3-vl-plus + analyze_photo 工具，DashScope key 已可用）
-- [ ] 换新 Gemini key（可选，当前 DeepSeek + Qwen 已覆盖文本与视觉）
+- [x] ~~真机验证多模态照片分析~~（✅ 2026-09-17 已用 deepseek-flash 验证通过）
+- [ ] 换新 Gemini key（可选，当前 DeepSeek flash 已覆盖文本+视觉，qwen-vl 备用）
 
 ## 🗺️ 关键文件索引
 

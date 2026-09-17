@@ -84,21 +84,21 @@ export const AVAILABLE_MODELS: Record<string, ProviderInfo> = {
     name: "DeepSeek",
     models: [
       {
-        id: "deepseek-chat",
-        name: "DeepSeek Chat (V3)",
-        desc: "Official API chat model | Tool calling supported",
-        multimodal: false,
+        id: "deepseek-flash",
+        name: "DeepSeek V4.1 Flash",
+        desc: "Multimodal (V4.1) | Image understanding + tool calling, best value",
+        multimodal: true,
         supportsTools: true,
-        context: "128K tokens",
+        context: "1M tokens",
         free: false,
       },
       {
-        id: "deepseek-reasoner",
-        name: "DeepSeek Reasoner (R1)",
-        desc: "Reasoning model | Tool calling unreliable — use deepseek-chat for the agent",
+        id: "deepseek-v4-pro",
+        name: "DeepSeek V4 Pro",
+        desc: "Strongest reasoning | Text-only, tool calling supported",
         multimodal: false,
-        supportsTools: false,
-        context: "128K tokens",
+        supportsTools: true,
+        context: "1M tokens",
         free: false,
       },
     ],
@@ -108,7 +108,7 @@ export const AVAILABLE_MODELS: Record<string, ProviderInfo> = {
 export const DEFAULT_PROVIDER = "deepseek";
 
 export function getDefaultModel(): string {
-  return getRuntimeValue("DEEPSEEK_MODEL") ?? "deepseek-chat";
+  return getRuntimeValue("DEEPSEEK_MODEL") ?? "deepseek-flash";
 }
 
 export function getModelMeta(provider: string, model: string): ModelInfo | null {

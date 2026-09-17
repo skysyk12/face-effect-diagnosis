@@ -104,7 +104,7 @@ export async function runAgentTurn(params: AgentTurnParams): Promise<AgentTurnRe
   // Models without reliable tool calling cannot drive the loop at all.
   const meta = getModelMeta(provider, model);
   if (meta && !meta.supportsTools) {
-    const text = `当前模型 ${model} 不支持工具调用，无法运行 Agent。请在左侧切换到 deepseek-chat（或换用其他支持工具调用的模型）。`;
+    const text = `当前模型 ${model} 不支持工具调用，无法运行 Agent。请在左侧切换到 deepseek-flash（或换用其他支持工具调用的模型）。`;
     const userMessageId = appendMessage(conversationId, { role: "user", content: userText, photoIds });
     const assistantMessage: AgentMessage = { role: "assistant", content: text };
     appendMessage(conversationId, assistantMessage);
