@@ -254,6 +254,34 @@ body {
   background: transparent;
 }
 
+/* 原生 <dialog> 封装样式（components/ui/dialog.tsx 使用） */
+dialog.lumina-dialog {
+  border: none;
+  padding: 0;
+  background: transparent;
+  margin: auto;
+  max-width: 100vw;
+  max-height: 100vh;
+  overflow: visible;
+}
+
+dialog.lumina-dialog::backdrop {
+  background: rgba(10, 10, 20, 0.42);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+dialog.lumina-dialog[open] {
+  animation: dialog-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.97);
+  }
+}
+
 /* ===== 旧语义类兼容层（阶段 8 删除）：内部已改指向新令牌 ===== */
 
 .lumina-card {
