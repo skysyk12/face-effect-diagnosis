@@ -12,8 +12,10 @@ export default function ModelSelector() {
   if (!models || !selection) {
     return (
       <div>
-        <div className="lumina-card-header mb-2">🤖 AI 模型</div>
-        <div className="text-xs text-[var(--lumina-text-tertiary)]">加载模型列表…</div>
+        <div className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-3">
+          AI 模型
+        </div>
+        <div className="text-xs text-ink-3">加载模型列表…</div>
       </div>
     );
   }
@@ -23,12 +25,17 @@ export default function ModelSelector() {
   const modelInfo =
     providerInfo.models.find((m) => m.id === selection.model) ?? providerInfo.models[0];
 
+  const selectClass =
+    "h-9 w-full cursor-pointer rounded-xl border border-line bg-surface px-2 text-[13px] text-ink outline-none transition-shadow focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]";
+
   return (
     <div>
-      <div className="lumina-card-header mb-2">🤖 AI 模型</div>
+      <div className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-3">
+        AI 模型
+      </div>
 
       <select
-        className="w-full h-9 rounded-xl border border-[var(--lumina-border)] bg-white text-[13px] px-2 mb-2 outline-none focus:border-[var(--lumina-blue)]"
+        className={`${selectClass} mb-2`}
         value={selection.provider}
         onChange={(e) => {
           const provider = e.target.value;
@@ -43,7 +50,7 @@ export default function ModelSelector() {
       </select>
 
       <select
-        className="w-full h-9 rounded-xl border border-[var(--lumina-border)] bg-white text-[13px] px-2 outline-none focus:border-[var(--lumina-blue)]"
+        className={selectClass}
         value={modelInfo.id}
         onChange={(e) => setSelection({ provider: selection.provider, model: e.target.value })}
       >
@@ -55,31 +62,27 @@ export default function ModelSelector() {
         ))}
       </select>
 
-      <div className="text-xs text-[var(--lumina-text-secondary)] mt-2 leading-snug">
-        {modelInfo.desc}
-      </div>
-      <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+      <div className="mt-2 text-xs leading-snug text-ink-2">{modelInfo.desc}</div>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
         {modelInfo.free ? (
-          <span className="bg-[var(--lumina-green-soft)] text-[var(--lumina-green)] px-1.5 py-0.5 rounded text-[0.62rem]">
+          <span className="rounded bg-success-soft px-1.5 py-0.5 text-[0.62rem] text-success">
             Free
           </span>
         ) : (
-          <span className="bg-[var(--lumina-red-soft)] text-[var(--lumina-red)] px-1.5 py-0.5 rounded text-[0.62rem]">
+          <span className="rounded bg-danger-soft px-1.5 py-0.5 text-[0.62rem] text-danger">
             Paid
           </span>
         )}
         {modelInfo.multimodal ? (
-          <span className="bg-[var(--lumina-blue-soft)] text-[var(--lumina-blue)] px-1.5 py-0.5 rounded text-[0.62rem]">
+          <span className="rounded bg-accent-soft px-1.5 py-0.5 text-[0.62rem] text-accent">
             多模态
           </span>
         ) : (
-          <span className="bg-black/[0.05] text-[var(--lumina-text-secondary)] px-1.5 py-0.5 rounded text-[0.62rem]">
+          <span className="rounded bg-surface-2 px-1.5 py-0.5 text-[0.62rem] text-ink-2">
             纯文本
           </span>
         )}
-        <span className="text-[0.62rem] text-[var(--lumina-text-tertiary)]">
-          {modelInfo.context}
-        </span>
+        <span className="text-[0.62rem] text-ink-3">{modelInfo.context}</span>
       </div>
     </div>
   );

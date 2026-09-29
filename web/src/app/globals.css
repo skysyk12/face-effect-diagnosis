@@ -282,6 +282,70 @@ dialog.lumina-dialog[open] {
   }
 }
 
+/* Markdown 排版（AI 回复 / AI 建议共用） */
+.md-body p {
+  margin: 0.35rem 0;
+}
+
+.md-body ul,
+.md-body ol {
+  margin: 0.35rem 0;
+  padding-left: 1.25rem;
+  list-style: disc;
+}
+
+.md-body ol {
+  list-style: decimal;
+}
+
+.md-body h1,
+.md-body h2,
+.md-body h3 {
+  font-weight: 600;
+  margin: 0.6rem 0 0.3rem;
+}
+
+.md-body code {
+  background: var(--surface-2);
+  padding: 0.1rem 0.3rem;
+  border-radius: 6px;
+  font-size: 0.85em;
+}
+
+.md-body > :first-child {
+  margin-top: 0;
+}
+
+/* AI 思考中：三点呼吸 + 微发光 */
+.thinking-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 60%, transparent);
+  animation: thinking-pulse 1.2s ease-in-out infinite;
+}
+
+.thinking-dot:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.thinking-dot:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes thinking-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
 /* ===== 旧语义类兼容层（阶段 8 删除）：内部已改指向新令牌 ===== */
 
 .lumina-card {

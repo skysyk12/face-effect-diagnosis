@@ -1,12 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
+import {
+  Wrench,
+  ChevronDown,
+  CircleCheck,
+  TriangleAlert,
+  ClipboardCheck,
+} from "lucide-react";
 import type { StoredAgentMessage } from "@/lib/agent/types";
+import { cn } from "@/lib/cn";
+import { ErrorBanner } from "@/components/ui/error-banner";
 
 /**
  * Message stream. Tool activity (assistant tool_calls + tool results) is
- * grouped into compact activity blocks; save_log results additionally
+ * grouped into collapsible activity blocks; save_log results additionally
  * render an inline data card. Rendering derives from the stored history,
  * so past conversations look identical to live ones.
  */
@@ -36,12 +45,11 @@ function toRenderItems(messages: StoredAgentMessage[]): RenderItem[] {
       last.calls.push({ name: msg.toolName ?? "unknown", result });
       return;
     }
-    const activity: RenderItem = {
+    items.push({
       kind: "activity",
       key: `a${msg.id}`,
       calls: [{ name: msg.toolName ?? "unknown", result }],
-    };
-    items.push(activity);
+    });
   };
 
   for (const msg of messages) {
@@ -54,12 +62,7 @@ function toRenderItems(messages: StoredAgentMessage[]): RenderItem[] {
       });
     } else if (msg.role === "assistant") {
       if (msg.toolCalls?.length) {
-        const activity: RenderItem & { kind: "activity" } = {
-          kind: "activity",
-          key: `a${msg.id}`,
-          calls: [],
-        };
-        items.push(activity);
+        items.push({ kind: "activity", key: `a${msg.id}`, calls: [] });
         if (msg.content) {
           items.push({ kind: "assistant", key: `t${msg.id}`, content: msg.content });
         }
@@ -82,6 +85,9 @@ const TOOL_LABELS: Record<string, string> = {
   analyze_photo: "分析照片",
   get_profile: "读取档案",
   update_profile: "更新档案",
+  list_products: "查看产品库",
+  get_routine: "查看护肤流程",
+  complete_routine: "完成护肤打卡",
 };
 
 function toolLabel(name: string): string {
@@ -110,49 +116,114 @@ function LogResultCard({ result }: { result: ToolResultShape }) {
   const log = result.log;
   if (!log) return null;
   return (
-    <div className="mt-1 rounded-xl border border-[var(--lumina-border)] bg-[var(--lumina-green-soft)] px-3 py-2 text-[13px] leading-relaxed">
-      <span className="font-medium">📋 {result.created ? "已记录" : "已更新"} {result.date}</span>
-      <span className="text-[var(--lumina-text-secondary)]">
-        {" "}
-        · 泛红 {log.redness_score ?? "—"} · 痘痘 {log.acne_count ?? "—"}
-        {log.sleep_hours !== null && log.sleep_hours !== undefined ? ` · 睡眠 ${log.sleep_hours}h` : ""}
+    <div className="mt-2 rounded-xl border border-line bg-success-soft px-3 py-2 text-[13px] leading-relaxed">
+      <span className="flex items-center gap-1.5 font-medium text-success">
+        <ClipboardCheck size={14} />
+        {result.created ? "已记录" : "已更新"} {result.date}
+      </span>
+      <span className="text-ink-2">
+        泛红 {log.redness_score ?? "—"} · 痘痘 {log.acne_count ?? "—"}
+        {log.sleep_hours !== null && log.sleep_hours !== undefined
+          ? ` · 睡眠 ${log.sleep_hours}h`
+          : ""}
       </span>
       {log.diet_tags?.length ? (
-        <div className="text-xs text-[var(--lumina-text-tertiary)] mt-0.5">
-          触发因素：{log.diet_tags.join("、")}
-        </div>
+        <div className="mt-0.5 text-xs text-ink-3">触发因素：{log.diet_tags.join("、")}</div>
       ) : null}
     </div>
   );
 }
 
+/** 工具活动块：默认折叠为一行，save_log 数据卡片保持内联展开。 */
 function ToolActivityBlock({ calls }: { calls: ActivityCall[] }) {
+  const [expanded, setExpanded] = useState(false);
+  const logCards = calls.filter((c) => {
+    const r = isToolResult(c.result) ? c.result : null;
+    return c.name === "save_log" && r?.ok && r.log;
+  });
+
+  return (
+    <div className="flex justify-start pl-1">
+      <div className="min-w-[200px] max-w-full">
+        <button
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="glass flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-[0.78rem] text-ink-2 transition-colors hover:text-ink"
+        >
+          <Wrench size={13} className="text-accent" />
+          调用了 {calls.length} 个工具
+          <ChevronDown
+            size={13}
+            className={cn("transition-transform duration-200", expanded && "rotate-180")}
+          />
+        </button>
+
+        {expanded && (
+          <div className="glass mt-1.5 space-y-2 rounded-2xl px-3.5 py-3 text-[13px]">
+            {calls.map((call, i) => {
+              const r = isToolResult(call.result) ? call.result : null;
+              const failed = r && (r.error || r.ok === false);
+              return (
+                <div key={i}>
+                  <div className="flex items-center gap-1.5">
+                    {failed ? (
+                      <TriangleAlert size={13} className="shrink-0 text-danger" />
+                    ) : (
+                      <CircleCheck size={13} className="shrink-0 text-success" />
+                    )}
+                    <span className="text-ink-2">{toolLabel(call.name)}</span>
+                  </div>
+                  {failed && r?.error ? (
+                    <div className="mt-0.5 pl-5 text-xs text-danger">{r.error}</div>
+                  ) : null}
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {logCards.map((call, i) => {
+          const r = call.result as ToolResultShape;
+          return <LogResultCard key={i} result={r} />;
+        })}
+      </div>
+    </div>
+  );
+}
+
+/** AI 原生排版：accent 渐变竖条 + 宽栏 markdown（无气泡）。 */
+function AssistantRow({ content }: { content: string }) {
   return (
     <div className="flex justify-start">
-      <div className="chat-bubble-ai px-4 py-3 text-[13px] min-w-[180px]">
-        <div className="text-[0.68rem] font-medium text-[var(--lumina-text-tertiary)] uppercase tracking-wide mb-1.5">
-          工具调用
+      <div className="flex max-w-[92%] gap-3 md:max-w-[85%]">
+        <span
+          aria-hidden
+          className="mt-1 w-[3px] shrink-0 self-stretch rounded-full"
+          style={{ background: "var(--grad-accent)", boxShadow: "var(--glow-soft)" }}
+        />
+        <div className="md-body min-w-0 py-0.5 text-[15px] leading-relaxed">
+          <Markdown>{content}</Markdown>
         </div>
-        <div className="space-y-2">
-          {calls.map((call, i) => {
-            const r = isToolResult(call.result) ? call.result : null;
-            const failed = r && (r.error || r.ok === false);
-            return (
-              <div key={i}>
-                <div className="flex items-center gap-1.5">
-                  <span>{failed ? "⚠️" : "✅"}</span>
-                  <span className="text-[var(--lumina-text-secondary)]">
-                    {toolLabel(call.name)}
-                  </span>
-                </div>
-                {failed && r?.error ? (
-                  <div className="text-xs text-[var(--lumina-red)] mt-0.5 pl-5">{r.error}</div>
-                ) : null}
-                {call.name === "save_log" && r?.ok && r.log ? <LogResultCard result={r} /> : null}
-              </div>
-            );
-          })}
-        </div>
+      </div>
+    </div>
+  );
+}
+
+function ThinkingRow() {
+  return (
+    <div className="flex justify-start">
+      <div className="flex items-center gap-3">
+        <span
+          aria-hidden
+          className="h-5 w-[3px] rounded-full"
+          style={{ background: "var(--grad-accent)", boxShadow: "var(--glow-soft)" }}
+        />
+        <span className="flex items-center gap-1.5 py-1">
+          <span className="thinking-dot" />
+          <span className="thinking-dot" />
+          <span className="thinking-dot" />
+        </span>
+        <span className="text-sm text-ink-3">正在思考</span>
       </div>
     </div>
   );
@@ -177,14 +248,10 @@ export default function MessageList({ messages, sending, error, onDismissError }
   }, [items.length, sending]);
 
   return (
-    <div className="flex-1 min-h-0 overflow-y-auto px-4 md:px-6 py-5">
-      <div className="max-w-3xl mx-auto space-y-4">
+    <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
+      <div className="mx-auto max-w-3xl space-y-5">
         {messages !== null && messages.length === 0 && !sending && (
-          <div className="flex justify-start">
-            <div className="chat-bubble-ai px-4 py-3 text-[15px] leading-relaxed">
-              <Markdown>{GREETING}</Markdown>
-            </div>
-          </div>
+          <AssistantRow content={GREETING} />
         )}
 
         {items.map((item) => {
@@ -193,19 +260,22 @@ export default function MessageList({ messages, sending, error, onDismissError }
               <div key={item.key} className="flex justify-end">
                 <div className="max-w-[80%] space-y-1.5">
                   {item.photoIds?.length ? (
-                    <div className="flex gap-2 justify-end flex-wrap">
+                    <div className="flex flex-wrap justify-end gap-2">
                       {item.photoIds.map((id) => (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
                           key={id}
                           src={`/api/images?id=${id}`}
                           alt={`照片 ${id}`}
-                          className="w-20 h-20 rounded-xl object-cover border border-[var(--lumina-border)]"
+                          className="h-20 w-20 rounded-xl border border-line object-cover"
                         />
                       ))}
                     </div>
                   ) : null}
-                  <div className="chat-bubble-user px-4 py-2.5 text-[15px] leading-relaxed">
+                  <div
+                    className="rounded-[18px_18px_4px_18px] px-4 py-2.5 text-[15px] leading-relaxed text-white shadow-sm"
+                    style={{ background: "var(--grad-user-bubble)" }}
+                  >
                     {item.content}
                   </div>
                 </div>
@@ -215,32 +285,14 @@ export default function MessageList({ messages, sending, error, onDismissError }
           if (item.kind === "activity") {
             return <ToolActivityBlock key={item.key} calls={item.calls} />;
           }
-          return (
-            <div key={item.key} className="flex justify-start">
-              <div className="chat-bubble-ai px-4 py-2.5 text-[15px] leading-relaxed max-w-[85%]">
-                <Markdown>{item.content}</Markdown>
-              </div>
-            </div>
-          );
+          return <AssistantRow key={item.key} content={item.content} />;
         })}
 
-        {sending && (
-          <div className="flex justify-start">
-            <div className="chat-bubble-ai px-4 py-2.5 text-[15px] text-[var(--lumina-text-tertiary)]">
-              <span className="inline-block w-3.5 h-3.5 border-2 border-[var(--lumina-blue)] border-t-transparent rounded-full animate-spin align-[-2px] mr-2" />
-              正在思考…
-            </div>
-          </div>
-        )}
+        {sending && <ThinkingRow />}
 
         {error && (
           <div className="flex justify-center">
-            <button
-              className="text-sm text-[var(--lumina-red)] bg-[var(--lumina-red-soft)] px-4 py-2 rounded-xl"
-              onClick={onDismissError}
-            >
-              ⚠️ {error}（点击关闭）
-            </button>
+            <ErrorBanner message={error} onDismiss={onDismissError} className="max-w-xl" />
           </div>
         )}
 

@@ -1,12 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
-
-interface PendingPhoto {
-  id: number;
-  url: string;
-  name: string;
-}
+import { ImagePlus, ArrowUp, X, LoaderCircle } from "lucide-react";
+import { cn } from "@/lib/cn";
+import type { PendingPhoto } from "./hooks/usePhotoUpload";
 
 interface Props {
   onSend: (text: string) => void;
@@ -37,35 +34,38 @@ export default function Composer({
   }
 
   return (
-    <div className="shrink-0 border-t border-[var(--lumina-border)] px-4 md:px-6 py-3 bg-white/50">
-      <div className="max-w-3xl mx-auto">
+    <div className="shrink-0 px-4 pb-4 pt-2 md:px-6">
+      <div className="mx-auto max-w-3xl">
         {/* pending photo attachments */}
         {pendingPhotos.length > 0 && (
-          <div className="flex gap-2 flex-wrap mb-2">
+          <div className="mb-2 flex flex-wrap gap-2">
             {pendingPhotos.map((p) => (
               <div key={p.id} className="relative">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={p.url}
                   alt={p.name}
-                  className="w-16 h-16 rounded-xl object-cover border border-[var(--lumina-border)]"
+                  className="h-16 w-16 rounded-xl border border-line object-cover"
                 />
                 <button
-                  className="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-black/70 text-white text-[0.65rem] leading-none"
+                  className="absolute -right-1.5 -top-1.5 grid h-5 w-5 cursor-pointer place-items-center rounded-full bg-black/70 text-white"
                   onClick={() => onRemovePhoto(p.id)}
                   title="移除"
                 >
-                  ✕
+                  <X size={11} />
                 </button>
               </div>
             ))}
           </div>
         )}
 
+        {/* 悬浮 glass 输入条 */}
         <div
-          className={`flex gap-2 items-end rounded-2xl border bg-white p-2 transition-colors ${
-            dragOver ? "border-[var(--lumina-blue)]" : "border-[var(--lumina-border)]"
-          }`}
+          className={cn(
+            "glass flex items-end gap-1.5 rounded-3xl p-2 transition-all duration-200",
+            "focus-within:shadow-[var(--glow-soft)]",
+            dragOver && "border-accent shadow-[var(--glow-soft)]"
+          )}
           onDragOver={(e) => {
             e.preventDefault();
             setDragOver(true);
@@ -89,15 +89,15 @@ export default function Composer({
             }}
           />
           <button
-            className="shrink-0 w-10 h-10 rounded-xl hover:bg-black/[0.04] text-lg disabled:opacity-40"
+            className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-ink-2 transition-colors hover:bg-surface-2 hover:text-ink disabled:opacity-40"
             onClick={() => fileInputRef.current?.click()}
             disabled={disabled || uploading}
             title="附加照片"
           >
-            {uploading ? "⏳" : "📷"}
+            {uploading ? <LoaderCircle size={18} className="animate-spin" /> : <ImagePlus size={18} />}
           </button>
           <textarea
-            className="flex-1 resize-none bg-transparent outline-none text-[15px] leading-relaxed py-2 max-h-40 placeholder:text-[var(--lumina-text-tertiary)]"
+            className="max-h-40 flex-1 resize-none bg-transparent py-2 text-[15px] leading-relaxed outline-none placeholder:text-ink-3"
             placeholder="记录今天的状态，或问我任何问题…（Enter 发送，Shift+Enter 换行）"
             rows={1}
             value={input}
@@ -111,15 +111,16 @@ export default function Composer({
             }}
           />
           <button
-            className="shrink-0 lumina-btn-primary w-10 h-10 !rounded-xl text-base disabled:opacity-40"
+            className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-accent-ink transition-all duration-200 hover:brightness-[1.06] disabled:opacity-40"
+            style={{ background: "var(--grad-accent)" }}
             onClick={send}
             disabled={disabled || !input.trim()}
             title="发送"
           >
-            ↑
+            <ArrowUp size={18} strokeWidth={2.5} />
           </button>
         </div>
-        <div className="text-[0.68rem] text-[var(--lumina-text-tertiary)] mt-1.5 text-center">
+        <div className="mt-1.5 text-center text-[0.68rem] text-ink-3">
           照片可直接拖入输入框 · 纯文本模型无法看图，分析照片请切换多模态模型
         </div>
       </div>
