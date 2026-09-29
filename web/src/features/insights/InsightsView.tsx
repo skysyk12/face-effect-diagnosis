@@ -1,20 +1,27 @@
 "use client";
 
 import { useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { InsightsPayload } from "@/types";
 import { api } from "@/lib/api/client";
 import { useQuery } from "@/lib/api/hooks";
 import TrendCharts from "./TrendCharts";
 import CorrelationCharts from "./CorrelationCharts";
 import CalendarHeatmap from "./CalendarHeatmap";
+import TimelineGallery from "@/features/timeline/TimelineGallery";
 
 const RANGES = [7, 30, 90, 365] as const;
 const TABS = [
-  { key: "trends", label: "📈 趋势" },
-  { key: "correlations", label: "🔍 相关性" },
-  { key: "calendar", label: "📅 日历" },
+  { key: "trends", label: "趋势" },
+  { key: "correlations", label: "相关性" },
+  { key: "calendar", label: "日历" },
+  { key: "photos", label: "照片" },
 ] as const;
 type TabKey = (typeof TABS)[number]["key"];
+
+function isTabKey(v: string | null): v is TabKey {
+  return TABS.some((t) => t.key === v);
+}
 
 function TrendArrow({ trend, invert = false }: { trend: { delta: number; direction: string } | null; invert?: boolean }) {
   if (!trend) return null;
@@ -32,51 +39,77 @@ function TrendArrow({ trend, invert = false }: { trend: { delta: number; directi
 
 export default function InsightsView() {
   const [days, setDays] = useState<number>(30);
-  const [tab, setTab] = useState<TabKey>("trends");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const tabParam = searchParams.get("tab");
+  const tab: TabKey = isTabKey(tabParam) ? tabParam : "trends";
+  const setTab = (t: TabKey) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", t);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  };
   const { data, error, loading } = useQuery(`insights:${days}`, () => api.getInsights(days));
 
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-semibold mb-1">📊 数据洞察</h1>
+          <h1 className="text-2xl font-semibold mb-1">数据洞察</h1>
           <p className="text-sm text-[var(--lumina-text-tertiary)]">了解你的皮肤健康趋势</p>
         </div>
-        <div className="flex gap-2">
-          {RANGES.map((r) => (
-            <button
-              key={r}
-              onClick={() => setDays(r)}
-              className="px-3 py-1.5 rounded-full text-[0.85rem] font-medium transition-colors"
-              style={{
-                background: days === r ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
-                color: days === r ? "#fff" : "var(--lumina-blue)",
-              }}
-            >
-              {r === 365 ? "全部" : `${r} 天`}
-            </button>
-          ))}
-        </div>
+        {tab !== "photos" && (
+          <div className="flex gap-2">
+            {RANGES.map((r) => (
+              <button
+                key={r}
+                onClick={() => setDays(r)}
+                className="px-3 py-1.5 rounded-full text-[0.85rem] font-medium transition-colors"
+                style={{
+                  background: days === r ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
+                  color: days === r ? "#fff" : "var(--lumina-blue)",
+                }}
+              >
+                {r === 365 ? "全部" : `${r} 天`}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {error && <div className="text-sm text-[var(--lumina-red)]">加载失败：{error}</div>}
-      {loading && !data && (
-        <div className="text-sm text-[var(--lumina-text-tertiary)]">加载洞察中…</div>
+      {/* tabs（URL 受控；photos 为时间线并入，阶段 5 拆分重构） */}
+      <div className="flex flex-wrap gap-2 mb-5">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className="px-4 py-1.5 rounded-full text-[0.85rem] font-medium transition-colors"
+            style={{
+              background: tab === t.key ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
+              color: tab === t.key ? "#fff" : "var(--lumina-blue)",
+            }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "photos" ? (
+        <TimelineGallery />
+      ) : (
+        <>
+          {error && <div className="text-sm text-[var(--lumina-red)]">加载失败：{error}</div>}
+          {loading && !data && (
+            <div className="text-sm text-[var(--lumina-text-tertiary)]">加载洞察中…</div>
+          )}
+          {data && <InsightsBody data={data} tab={tab} />}
+        </>
       )}
-      {data && <InsightsBody data={data} tab={tab} setTab={setTab} />}
     </div>
   );
 }
 
-function InsightsBody({
-  data,
-  tab,
-  setTab,
-}: {
-  data: InsightsPayload;
-  tab: TabKey;
-  setTab: (t: TabKey) => void;
-}) {
+function InsightsBody({ data, tab }: { data: InsightsPayload; tab: TabKey }) {
   const { summary } = data;
 
   if (summary.totalEntries === 0) {
@@ -122,23 +155,6 @@ function InsightsBody({
           <div className="lumina-card-header">记录条数</div>
           <div className="lumina-card-value">{summary.totalEntries}</div>
         </div>
-      </div>
-
-      {/* tabs */}
-      <div className="flex gap-2 mb-5">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className="px-4 py-1.5 rounded-full text-[0.85rem] font-medium transition-colors"
-            style={{
-              background: tab === t.key ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
-              color: tab === t.key ? "#fff" : "var(--lumina-blue)",
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
       </div>
 
       {tab === "trends" && <TrendCharts data={data} />}

@@ -1,9 +1,6 @@
-import ProductsView from "@/features/products/ProductsView";
+import { redirect } from "next/navigation";
 
+/** /products 已并入 /routine 的「产品库」tab（IA 收敛，阶段 3） */
 export default function Page() {
-  return (
-    <div className="px-6 md:px-10 py-8 max-w-6xl">
-      <ProductsView />
-    </div>
-  );
+  redirect("/routine?tab=products");
 }

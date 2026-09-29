@@ -1,9 +1,6 @@
-import TimelineGallery from "@/features/timeline/TimelineGallery";
+import { redirect } from "next/navigation";
 
+/** /timeline 已并入 /insights 的「照片」tab（IA 收敛，阶段 3） */
 export default function Page() {
-  return (
-    <div className="px-6 md:px-10 py-8 max-w-6xl">
-      <TimelineGallery />
-    </div>
-  );
+  redirect("/insights?tab=photos");
 }
