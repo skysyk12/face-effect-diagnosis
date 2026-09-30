@@ -1,14 +1,15 @@
 # Lumina（面部效果诊断）— Claude Code 项目说明
 
-## 项目现状（2026-09-17）
+## 项目现状（2026-10-01）
 
-**当前主体是 `web/` 下的 Next.js 全栈应用**（React 19 + TypeScript strict + Tailwind v4 + better-sqlite3 + sharp + recharts），AI-Native 重构 6 个 Phase + Phase 7（洞察/产品/流程三页面移植、旧 Python 代码清理）已全部完成 ✅。
+**当前主体是 `web/` 下的 Next.js 全栈应用**（React 19 + TypeScript strict + Tailwind v4 + better-sqlite3 + sharp + recharts）。AI-Native 重构（tool-calling Agent 运行时）+ **前端彻底重构 8 阶段（2026-09-30 全部完成 ✅）**：新潮 AI 风设计系统（渐变/玻璃拟态/暗色跟随系统）、IA 6 页收敛为 4 页、手写 UI 原语层。
 
-- **详细进度与验证记录**: `web/README.md`
-- **完整重构方案存档**: `~/.claude/plans/immutable-juggling-hammock.md`（6 Phase）、`~/.claude/plans/fancy-gliding-sunrise.md`（Phase 7）
-- **后续待办**: 验证多模态照片分析（DashScope key 已恢复可用 2026-09-17，Gemini key 仍失效）
+- **详细进度与验证记录**: `web/README.md`（含前端重构章节）
+- **前端重构方案**: `~/.claude/plans/velvet-finding-deer.md`（8 阶段，含红线清单）；旧架构快照 `web/FRONTEND-ARCHITECTURE.md`
+- **历史方案存档**: `~/.claude/plans/immutable-juggling-hammock.md`（AI-Native 6 Phase）、`~/.claude/plans/fancy-gliding-sunrise.md`（Phase 7）
+- **下一阶段**: Phase 8-11（SSE 流式/长期记忆/深度分析/语音），方案 `~/.claude/plans/zippy-giggling-rabin.md`，用户已确认方向
 
-根目录的 Python/Streamlit 旧版代码已于 Phase 7 全部删除（git 历史可找回）。
+根目录的 Python/Streamlit 旧版代码已全部删除（git 历史可找回）。
 
 ## 常用命令
 
@@ -24,7 +25,9 @@ npx tsc --noEmit   # 类型检查
 
 ```
 web/src/
-├── app/(app)/            # 页面：/ = Chat 对话首页，/timeline，/insights，/products，/routine，/profile
+├── app/(app)/            # 4 页：/ = 对话，/insights（趋势/相关性/日历/照片 tab），
+│                         # /routine（早安/晚安/产品库/AI 建议 tab），/profile = 我的
+│                         # /timeline、/products 为重定向（?tab=photos / ?tab=products）
 ├── app/api/              # conversations / photos / images / logs / insights / products / routine
 │                         # (+ steps/completions/suggestions) / archive / models / sync-inbox
 ├── lib/agent/            # ★ Agent 运行时：loop.ts（max 8 轮）+ context.ts + 11 个工具
@@ -34,10 +37,12 @@ web/src/
 ├── lib/ai/               # providers.ts（类型化 callProvider/chatText）+ adapters/（DeepSeek/Qwen/Gemini）
 ├── lib/db/               # index.ts + migrations.ts（v1-v4 幂等勿删）+ conversations.ts
 │                         # + products.ts + routine.ts + insights.ts
-├── lib/api/              # 前端类型化 client + useQuery/useMutation
+├── lib/api/              # 前端类型化 client + useQuery/useMutation + keys.ts（缓存键工厂）
+├── lib/chartTokens.ts    # recharts 色板令牌（var(--chart-N)，明暗自动切换）
 ├── lib/constants.ts      # 产品类别 / 流程类型共享常量（中文规范值）
-├── features/             # chat / timeline / insights / products / routine / profile 组件
-└── components/ui/        # Sidebar / ModelSelector / ModelProvider
+├── features/             # chat（含 hooks/）/ insights（含 photos/）/ routine（含 products/）/ profile
+└── components/ui/        # 手写原语层：button/card/input/chip/tabs/dialog/page-header/stat-card/
+                          # empty-state/error-banner/spinner/app-nav + ModelSelector/ModelProvider
 ```
 
 ## 数据与环境
