@@ -13,3 +13,15 @@ export const chart = {
   axis: "var(--chart-axis)",
   tick: "var(--chart-tick)",
 } as const;
+
+/** recharts Tooltip 的 glass 风格（contentStyle）。 */
+export const chartTooltipStyle = {
+  borderRadius: 12,
+  border: "1px solid var(--line)",
+  background: "var(--surface)",
+  boxShadow: "var(--glass-shadow)",
+  fontSize: "0.8rem",
+  color: "var(--ink)",
+} as const;
+
+export const chartTooltipLabelStyle = { color: "var(--ink-2)" } as const;

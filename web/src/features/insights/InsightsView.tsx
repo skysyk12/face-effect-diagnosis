@@ -2,13 +2,20 @@
 
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ChartNoAxesCombined } from "lucide-react";
 import type { InsightsPayload } from "@/types";
 import { api } from "@/lib/api/client";
 import { useQuery } from "@/lib/api/hooks";
+import { keys } from "@/lib/api/keys";
+import { PageHeader } from "@/components/ui/page-header";
+import { Tabs } from "@/components/ui/tabs";
+import { StatCard } from "@/components/ui/stat-card";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
 import TrendCharts from "./TrendCharts";
 import CorrelationCharts from "./CorrelationCharts";
 import CalendarHeatmap from "./CalendarHeatmap";
-import TimelineGallery from "@/features/timeline/TimelineGallery";
+import PhotosView from "./photos/PhotosView";
 
 const RANGES = [7, 30, 90, 365] as const;
 const TABS = [
@@ -27,7 +34,7 @@ function TrendArrow({ trend, invert = false }: { trend: { delta: number; directi
   if (!trend) return null;
   // for redness/acne, down is good (invert=false → down=green)
   const good = invert ? trend.direction === "up" : trend.direction === "down";
-  const color = trend.direction === "flat" ? "var(--lumina-text-tertiary)" : good ? "var(--lumina-green)" : "var(--lumina-red)";
+  const color = trend.direction === "flat" ? "var(--ink-3)" : good ? "var(--success)" : "var(--danger)";
   const arrow = trend.direction === "up" ? "↑" : trend.direction === "down" ? "↓" : "→";
   return (
     <span className="text-[0.8rem] font-medium" style={{ color }}>
@@ -49,59 +56,41 @@ export default function InsightsView() {
     params.set("tab", t);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
-  const { data, error, loading } = useQuery(`insights:${days}`, () => api.getInsights(days));
+  const { data, error, loading } = useQuery(keys.insights(days), () => api.getInsights(days));
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="text-2xl font-semibold mb-1">数据洞察</h1>
-          <p className="text-sm text-[var(--lumina-text-tertiary)]">了解你的皮肤健康趋势</p>
-        </div>
-        {tab !== "photos" && (
-          <div className="flex gap-2">
-            {RANGES.map((r) => (
-              <button
-                key={r}
-                onClick={() => setDays(r)}
-                className="px-3 py-1.5 rounded-full text-[0.85rem] font-medium transition-colors"
-                style={{
-                  background: days === r ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
-                  color: days === r ? "#fff" : "var(--lumina-blue)",
-                }}
-              >
-                {r === 365 ? "全部" : `${r} 天`}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+      <PageHeader
+        title="数据洞察"
+        subtitle="了解你的皮肤健康趋势"
+        actions={
+          tab !== "photos" ? (
+            <Tabs
+              options={RANGES.map((r) => ({
+                value: String(r),
+                label: r === 365 ? "全部" : `${r} 天`,
+              }))}
+              value={String(days)}
+              onChange={(v) => setDays(Number(v))}
+            />
+          ) : undefined
+        }
+      />
 
-      {/* tabs（URL 受控；photos 为时间线并入，阶段 5 拆分重构） */}
-      <div className="flex flex-wrap gap-2 mb-5">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className="px-4 py-1.5 rounded-full text-[0.85rem] font-medium transition-colors"
-            style={{
-              background: tab === t.key ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
-              color: tab === t.key ? "#fff" : "var(--lumina-blue)",
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* tabs（URL 受控，可刷新可分享） */}
+      <Tabs
+        className="mb-5"
+        options={TABS.map((t) => ({ value: t.key, label: t.label }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       {tab === "photos" ? (
-        <TimelineGallery />
+        <PhotosView />
       ) : (
         <>
-          {error && <div className="text-sm text-[var(--lumina-red)]">加载失败：{error}</div>}
-          {loading && !data && (
-            <div className="text-sm text-[var(--lumina-text-tertiary)]">加载洞察中…</div>
-          )}
+          {error && <ErrorBanner message={errorMessage(error, "洞察加载失败")} />}
+          {loading && !data && <div className="text-sm text-ink-3">加载洞察中…</div>}
           {data && <InsightsBody data={data} tab={tab} />}
         </>
       )}
@@ -114,47 +103,48 @@ function InsightsBody({ data, tab }: { data: InsightsPayload; tab: TabKey }) {
 
   if (summary.totalEntries === 0) {
     return (
-      <div className="lumina-card" style={{ textAlign: "center", padding: "3rem 1rem" }}>
-        <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>📊</div>
-        <h3 className="text-lg font-semibold mb-1">还没有记录</h3>
-        <p className="text-sm text-[var(--lumina-text-tertiary)]">
-          开始记录皮肤状态后即可查看洞察
-        </p>
-      </div>
+      <EmptyState
+        icon={<ChartNoAxesCombined size={40} />}
+        title="还没有记录"
+        description="开始记录皮肤状态后即可查看洞察"
+      />
     );
   }
 
   return (
     <div>
       {/* summary stat cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="lumina-card">
-          <div className="lumina-card-header">平均泛红</div>
-          <div className="lumina-card-value">
-            {summary.avgRedness ?? "—"}
-            {summary.avgRedness !== null && <span className="text-base font-normal"> / 10</span>}
-          </div>
-          <TrendArrow trend={summary.rednessTrend} />
-        </div>
-        <div className="lumina-card">
-          <div className="lumina-card-header">平均痘痘</div>
-          <div className="lumina-card-value">
-            {summary.avgAcne ?? "—"}
-            {summary.avgAcne !== null && <span className="text-base font-normal"> 颗</span>}
-          </div>
-          <TrendArrow trend={summary.acneTrend} />
-        </div>
-        <div className="lumina-card">
-          <div className="lumina-card-header">平均睡眠</div>
-          <div className="lumina-card-value">
-            {summary.avgSleep ?? "—"}
-            {summary.avgSleep !== null && <span className="text-base font-normal"> 小时/晚</span>}
-          </div>
-        </div>
-        <div className="lumina-card">
-          <div className="lumina-card-header">记录条数</div>
-          <div className="lumina-card-value">{summary.totalEntries}</div>
-        </div>
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard
+          label="平均泛红"
+          value={
+            <>
+              {summary.avgRedness ?? "—"}
+              {summary.avgRedness !== null && <span className="text-base font-normal"> / 10</span>}
+            </>
+          }
+          subtitle={<TrendArrow trend={summary.rednessTrend} />}
+        />
+        <StatCard
+          label="平均痘痘"
+          value={
+            <>
+              {summary.avgAcne ?? "—"}
+              {summary.avgAcne !== null && <span className="text-base font-normal"> 颗</span>}
+            </>
+          }
+          subtitle={<TrendArrow trend={summary.acneTrend} />}
+        />
+        <StatCard
+          label="平均睡眠"
+          value={
+            <>
+              {summary.avgSleep ?? "—"}
+              {summary.avgSleep !== null && <span className="text-base font-normal"> 小时/晚</span>}
+            </>
+          }
+        />
+        <StatCard label="记录条数" value={summary.totalEntries} />
       </div>
 
       {tab === "trends" && <TrendCharts data={data} />}
