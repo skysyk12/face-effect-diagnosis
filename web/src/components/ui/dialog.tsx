@@ -26,7 +26,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
   return (
     <dialog
       ref={ref}
-      className="lumina-dialog"
+      className="ui-dialog"
       onClose={onClose}
       onClick={(e) => {
         if (e.target === ref.current) onClose();

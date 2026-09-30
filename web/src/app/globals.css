@@ -1,15 +1,17 @@
 @import "tailwindcss";
 
 /* ============================================================
-   Lumina — 新设计令牌体系（玻璃 / 渐变 / 发光，明暗双主题）
+   Lumina — 设计令牌体系（玻璃 / 渐变 / 发光，明暗双主题）
    三层结构：
    1) :root + @media dark  → 语义变量的具体值（唯一出现 hex 的地方）
    2) @theme inline        → 转发为 Tailwind 工具类（bg-surface 等）
-   3) 组件级类             → .glass / .glass-card / 旧 .lumina-* 兼容类
+   3) 组件级类             → .glass / .glass-card / .md-body / .thinking-dot
    ============================================================ */
 
 /* ---------- 第 1 层：语义令牌（浅色） ---------- */
 :root {
+  color-scheme: light;
+
   /* 强调色：紫罗兰 → 天青 */
   --accent: #7c5cfc;
   --accent-2: #38bdf8;
@@ -76,39 +78,13 @@
   --cat-green: #34c759;
   --cat-purple: #5856d6;
   --cat-teal: #00c7be;
-
-  /* ===== 旧令牌兼容别名（阶段 8 删除）：指向新令牌，自动跟随主题 ===== */
-  --lumina-bg: var(--bg);
-  --lumina-surface: var(--surface);
-  --lumina-text: var(--ink);
-  --lumina-text-secondary: var(--ink-2);
-  --lumina-text-tertiary: var(--ink-3);
-  --lumina-border: var(--line);
-  --lumina-blue: var(--accent);
-  --lumina-blue-hover: var(--accent);
-  --lumina-blue-soft: var(--accent-soft);
-  --lumina-red: var(--danger);
-  --lumina-red-soft: var(--danger-soft);
-  --lumina-red-soft-chip: var(--danger-soft);
-  --lumina-green: var(--success);
-  --lumina-green-soft: var(--success-soft);
-  --lumina-purple: var(--cat-purple);
-  --lumina-purple-soft-chip: color-mix(in srgb, var(--cat-purple) 18%, transparent);
-  --lumina-orange: var(--warning);
-  --lumina-tip-bg: var(--accent-soft);
-  --lumina-chip-orange: var(--cat-orange);
-  --lumina-chip-red: var(--cat-red);
-  --lumina-chip-magenta: var(--cat-magenta);
-  --lumina-chip-danger: var(--cat-danger);
-  --lumina-chip-blue: var(--cat-blue);
-  --lumina-chip-green: var(--cat-green);
-  --lumina-chip-purple: var(--cat-purple);
-  --lumina-chip-teal: var(--cat-teal);
 }
 
 /* ---------- 第 1 层：语义令牌（深色，跟随系统） ---------- */
 @media (prefers-color-scheme: dark) {
   :root {
+    color-scheme: dark;
+
     --accent: #a78bfa;
     --accent-2: #22d3ee;
     --accent-ink: #1b1035;
@@ -222,6 +198,32 @@ body {
   background: color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
+/* focus-visible 兜底环（组件自带阴影环的以组件为准） */
+:is(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent);
+  outline-offset: 1px;
+}
+
+/* 页面进场微动画（导航切换时页面根节点重新挂载，淡入上移） */
+.app-page > * {
+  animation: fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-page > *,
+  dialog.ui-dialog[open],
+  .thinking-dot {
+    animation: none;
+  }
+}
+
 /* 玻璃材质 */
 .glass {
   background: var(--glass-bg);
@@ -239,7 +241,7 @@ body {
   box-shadow: var(--glass-shadow);
 }
 
-/* 滚动条 */
+/* 滚动条（color-scheme 已让原生控件跟随主题，这里细化 webkit 样式） */
 ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
@@ -250,12 +252,16 @@ body {
   border-radius: 999px;
 }
 
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 32%, transparent);
+}
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
 
 /* 原生 <dialog> 封装样式（components/ui/dialog.tsx 使用） */
-dialog.lumina-dialog {
+dialog.ui-dialog {
   border: none;
   padding: 0;
   background: transparent;
@@ -265,13 +271,13 @@ dialog.lumina-dialog {
   overflow: visible;
 }
 
-dialog.lumina-dialog::backdrop {
+dialog.ui-dialog::backdrop {
   background: rgba(10, 10, 20, 0.42);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }
 
-dialog.lumina-dialog[open] {
+dialog.ui-dialog[open] {
   animation: dialog-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -344,134 +350,4 @@ dialog.lumina-dialog[open] {
     opacity: 1;
     transform: translateY(-3px);
   }
-}
-
-/* ===== 旧语义类兼容层（阶段 8 删除）：内部已改指向新令牌 ===== */
-
-.lumina-card {
-  background: var(--surface);
-  border-radius: 1.25rem;
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow-1);
-}
-
-.lumina-card-header {
-  font-size: 0.7rem;
-  font-weight: 600;
-  color: var(--ink-3);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.lumina-card-value {
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.lumina-card-subtitle {
-  font-size: 0.78rem;
-  color: var(--ink-3);
-}
-
-.lumina-btn-primary {
-  background: var(--grad-accent);
-  color: var(--accent-ink);
-  border: none;
-  border-radius: 999px;
-  height: 44px;
-  font-size: 15px;
-  font-weight: 500;
-  transition: filter 0.2s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.lumina-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-  box-shadow: var(--glow-soft);
-}
-
-.lumina-btn-primary:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.lumina-btn-secondary {
-  background: transparent;
-  border: none;
-  color: var(--accent);
-  font-size: 14px;
-}
-
-.lumina-btn-secondary:hover {
-  text-decoration: underline;
-}
-
-.lumina-input {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  height: 44px;
-  font-size: 16px;
-  color: var(--ink);
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  outline: none;
-}
-
-.lumina-input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 4px var(--accent-soft);
-}
-
-.lumina-input::placeholder {
-  color: var(--ink-3);
-}
-
-.lumina-chip {
-  display: inline-block;
-  margin: 0 0.35rem 0.35rem 0;
-  padding: 0.3rem 0.55rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
-}
-
-/* 聊天气泡（兼容层，阶段 4 会重写 MessageList） */
-.chat-bubble-user {
-  background: var(--grad-user-bubble);
-  color: #fff;
-  border-radius: 18px 18px 4px 18px;
-}
-
-.chat-bubble-ai {
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 18px 18px 18px 4px;
-}
-
-.chat-bubble-ai p {
-  margin: 0.35rem 0;
-}
-
-.chat-bubble-ai ul,
-.chat-bubble-ai ol {
-  margin: 0.35rem 0;
-  padding-left: 1.25rem;
-  list-style: disc;
-}
-
-.chat-bubble-ai ol {
-  list-style: decimal;
-}
-
-.chat-bubble-ai h1,
-.chat-bubble-ai h2,
-.chat-bubble-ai h3 {
-  font-weight: 600;
-  margin: 0.5rem 0 0.25rem;
-}
-
-.chat-bubble-ai code {
-  background: var(--surface-2);
-  padding: 0.1rem 0.3rem;
-  border-radius: 6px;
-  font-size: 0.85em;
 }

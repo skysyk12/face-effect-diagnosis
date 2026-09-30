@@ -1,7 +1,35 @@
 # Lumina Web — 开发进度 README
 
-> 最后更新：2026-09-17
-> 状态：**AI-Native 重构 6 Phase + Phase 7（洞察/产品/流程移植 + Python 清理）全部完成 ✅**
+> 最后更新：2026-09-30
+> 状态：**前端彻底重构 8 阶段全部完成 ✅**（此前：AI-Native 重构 6 Phase + Phase 7 ✅）
+
+---
+
+## 🎨 前端彻底重构（2026-09-30 完成，8 阶段）
+
+类 Apple 旧 UI → **新潮 AI 风**（柔和渐变 + 玻璃拟态 + 发光强调色），信息架构 6 页收敛为 4 页。后端 API / Agent 运行时 / 数据层零改动。方案存档：`~/.claude/plans/velvet-finding-deer.md`；重构前旧架构快照：`web/FRONTEND-ARCHITECTURE.md`。
+
+### 设计系统（Tailwind v4 CSS-first 三层令牌）
+- `:root` + `@media (prefers-color-scheme: dark)` 存语义值（唯一出现 hex 的地方）→ `@theme inline` 转发为工具类（`bg-surface`/`text-ink` 自动跟主题，无 `dark:` 变体）→ 组件类（`.glass`/`.glass-card`/`.md-body`/`.thinking-dot`）
+- 强调色：紫罗兰 `#7C5CFC` → 天青 `#38BDF8`（135° 渐变）；暗色跟随系统；发光仅三处（主 CTA / AI 思考指示 / active 导航）
+- 图表色板 `--chart-1..6` + `--chart-grid/axis/tick`（`src/lib/chartTokens.ts` 导出给 recharts）；分类 chip `--cat-*` ×8
+- 字体：next/font Inter + Noto Sans SC；`lang="zh-CN"`
+
+### 信息架构（6 → 4 页）
+对话 `/` · 洞察 `/insights`（趋势/相关性/日历/**照片**四 tab，吸收时间线）· 护肤 `/routine`（早安/晚安/**产品库**/AI 建议，吸收产品页）· 我的 `/profile`（档案 + 模型设置 + 关于）。tab 状态进 URL（`?tab=`，可刷新可分享）；`/timeline`、`/products` 重定向保留。
+
+### 组件层（手写原语，不引 shadcn/Radix）
+- `src/components/ui/`：button / card / input(Input·Textarea·Select) / chip / tabs / dialog(原生 `<dialog>`+showModal，免费 top-layer/Esc/焦点圈定，含 ConfirmDialog) / page-header / stat-card / empty-state / error-banner / spinner / app-nav
+- 图标：lucide-react（emoji 只留内容层：问候语、类别图标）
+- Chat 重构：`features/chat/hooks/`（useConversations/useChatSession/usePhotoUpload/useSyncInbox）+ `lib/api/keys.ts` 缓存键工厂；assistant 无气泡 AI 原生排版（accent 竖条 + markdown）、工具活动块可折叠、思考三点呼吸
+- 数据层机制不变：自研 useQuery/useMutation（模块级 Map 缓存 + invalidate）
+
+### 各阶段
+1. 令牌体系与暗色基础设施 2. UI 原语层 3. IA 收敛 + 玻璃导航 + 路由重定向 4. Chat 全面重做 5. 洞察吸收时间线 + 图表令牌化（**var() SVG 属性兼容性实测通过**，无需注入回退）6. 护肤三合一 + window.confirm 清零 7. 档案页「我的」+ chip 色板 8. 旧令牌体系下线（`--lumina-*` grep=0）+ focus-visible 兜底环 + 页面进场动画 + `color-scheme` 滚动条
+
+### 验证记录（Playwright DOM 级，脚本在 `web/scripts/verify/phaseN.cjs`）
+- phase3 17/17（导航/重定向/移动底栏/暗色 glass）、phase4 13/13（真实发消息全链路/工具标签/移动抽屉）、phase5 16/16（tab×URL / **dark 下 recharts 三色令牌切换实测** / 照片三模式 + 灯箱）、phase6 22/22（产品增改删 / ConfirmDialog 无 window.confirm / 步骤排序打卡 / Esc+遮罩）、phase7 8/8（8 类 chip / 暗色变色实测）、phase8（旧令牌 grep=0 / 四页明暗 pageerror=0）
+- 明确不做：RSC 迁移、换数据层、乐观更新回滚、SSE/富卡片（见 Phase 8-11 方案）、虚拟滚动、E2E 框架
 
 ---
 
