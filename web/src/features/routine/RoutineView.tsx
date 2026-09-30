@@ -3,9 +3,14 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { api } from "@/lib/api/client";
 import { useQuery } from "@/lib/api/hooks";
+import { keys } from "@/lib/api/keys";
+import { PageHeader } from "@/components/ui/page-header";
+import { Tabs } from "@/components/ui/tabs";
+import { StatCard } from "@/components/ui/stat-card";
+import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
 import RoutineEditor from "./RoutineEditor";
 import AiSuggestions from "./AiSuggestions";
-import ProductsView from "@/features/products/ProductsView";
+import ProductsView from "./products/ProductsView";
 
 const TABS = [
   { key: "morning", label: "早安流程" },
@@ -34,62 +39,47 @@ export default function RoutineView() {
     params.set("tab", t);
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   };
-  const { data, error, loading } = useQuery("routine", () => api.getRoutine());
-  const { data: productsData } = useQuery("products", () => api.listProducts());
+  const { data, error, loading } = useQuery(keys.routine, () => api.getRoutine());
+  const { data: productsData } = useQuery(keys.products, () => api.listProducts());
 
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "早上好 ☀️" : hour < 18 ? "下午好 🌤️" : "晚上好 🌙";
 
   return (
     <div>
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold mb-1">护肤流程</h1>
-        <p className="text-sm text-[var(--lumina-text-tertiary)]">
-          {greeting} · 坚持每日流程，皮肤会感谢你
-        </p>
-      </div>
+      <PageHeader title="护肤流程" subtitle={`${greeting} · 坚持每日流程，皮肤会感谢你`} />
 
-      {/* tabs（URL 受控；products 为产品页并入，阶段 6 整合重构） */}
-      <div className="flex flex-wrap gap-2 mb-5">
-        {TABS.map((t) => (
-          <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
-            className="px-4 py-1.5 rounded-full text-[0.85rem] font-medium transition-colors"
-            style={{
-              background: tab === t.key ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
-              color: tab === t.key ? "#fff" : "var(--lumina-blue)",
-            }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
+      {/* tabs（URL 受控，可刷新可分享） */}
+      <Tabs
+        className="mb-5"
+        options={TABS.map((t) => ({ value: t.key, label: t.label }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       {tab === "products" ? (
         <ProductsView />
       ) : (
         <>
-          {error && <div className="text-sm text-[var(--lumina-red)] mb-4">加载失败：{error}</div>}
+          {error && <ErrorBanner className="mb-4" message={errorMessage(error, "流程加载失败")} />}
           {loading && !data ? (
-            <div className="text-sm text-[var(--lumina-text-tertiary)]">加载流程中…</div>
+            <div className="text-sm text-ink-3">加载流程中…</div>
           ) : data ? (
             <div>
               {/* streak cards */}
-              <div className="grid grid-cols-2 gap-4 mb-6">
+              <div className="mb-6 grid grid-cols-2 gap-4">
                 {(["morning", "evening"] as const).map((type) => (
-                  <div key={type} className="lumina-card" style={{ padding: "1.1rem" }}>
-                    <div className="lumina-card-header">
-                      {type === "morning" ? "🌅 早安打卡" : "🌃 晚安打卡"}
-                    </div>
-                    <div className="lumina-card-value">
-                      {data.streaks[type]}
-                      <span className="text-base font-normal"> 天连续</span>
-                    </div>
-                    <div className="text-[0.78rem] text-[var(--lumina-text-tertiary)]">
-                      {data.todayCompleted[type] ? "今日已完成 ✅" : "今日还未打卡"}
-                    </div>
-                  </div>
+                  <StatCard
+                    key={type}
+                    label={type === "morning" ? "🌅 早安打卡" : "🌃 晚安打卡"}
+                    value={
+                      <>
+                        {data.streaks[type]}
+                        <span className="text-base font-normal"> 天连续</span>
+                      </>
+                    }
+                    subtitle={data.todayCompleted[type] ? "今日已完成 ✅" : "今日还未打卡"}
+                  />
                 ))}
               </div>
 

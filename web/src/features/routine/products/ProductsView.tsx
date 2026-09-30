@@ -2,20 +2,36 @@
 
 import { useMemo, useState } from "react";
 import type { ProductRow } from "@/types";
-import { CATEGORY_EMOJI, PRODUCT_CATEGORIES } from "@/lib/constants";
+import { Package, Plus } from "lucide-react";
+import { CATEGORY_EMOJI } from "@/lib/constants";
 import { api } from "@/lib/api/client";
 import { invalidate, useQuery } from "@/lib/api/hooks";
+import { keys } from "@/lib/api/keys";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { StatCard } from "@/components/ui/stat-card";
+import { Input, Select } from "@/components/ui/input";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
+import { ConfirmDialog } from "@/components/ui/dialog";
 import ProductFormDialog from "./ProductFormDialog";
 
 type StatusFilter = "all" | "active" | "inactive";
 
+function refreshProducts() {
+  invalidate(keys.products);
+  invalidate(keys.routine);
+}
+
+/** 产品库 tab（原 /products 页并入护肤）：统计 + 筛选 + 卡片网格 + 增改删。 */
 export default function ProductsView() {
-  const { data, error, loading } = useQuery("products", () => api.listProducts());
+  const { data, error, loading } = useQuery(keys.products, () => api.listProducts());
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<ProductRow | null>(null);
+  const [deleting, setDeleting] = useState<ProductRow | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -55,25 +71,25 @@ export default function ProductsView() {
     setActionError(null);
     try {
       await api.updateProduct(product.id, { is_active: !product.is_active });
-      invalidate("products");
-      invalidate("routine");
+      refreshProducts();
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "操作失败");
+      setActionError(errorMessage(e, "操作失败"));
     } finally {
       setBusyId(null);
     }
   }
 
-  async function remove(product: ProductRow) {
-    if (!window.confirm(`确定删除「${product.name}」吗？`)) return;
+  async function confirmDelete() {
+    if (!deleting) return;
+    const product = deleting;
+    setDeleting(null);
     setBusyId(product.id);
     setActionError(null);
     try {
       await api.deleteProduct(product.id);
-      invalidate("products");
-      invalidate("routine");
+      refreshProducts();
     } catch (e) {
-      setActionError(e instanceof Error ? e.message : "删除失败");
+      setActionError(errorMessage(e, "删除失败"));
     } finally {
       setBusyId(null);
     }
@@ -81,61 +97,53 @@ export default function ProductsView() {
 
   return (
     <div>
-      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
-        <div>
-          <h1 className="text-2xl font-semibold mb-1">🧴 我的产品</h1>
-          <p className="text-sm text-[var(--lumina-text-tertiary)]">管理你的护肤产品清单</p>
-        </div>
-        <button
-          className="lumina-btn-primary"
+      <div className="mb-6 flex items-center justify-between gap-3">
+        <p className="text-sm text-ink-3">管理你的护肤产品清单</p>
+        <Button
           onClick={() => {
             setEditing(null);
             setDialogOpen(true);
           }}
         >
-          ➕ 添加产品
-        </button>
+          <Plus size={16} />
+          添加产品
+        </Button>
       </div>
 
-      {error && <div className="text-sm text-[var(--lumina-red)] mb-4">加载失败：{error}</div>}
-      {actionError && <div className="text-sm text-[var(--lumina-red)] mb-4">{actionError}</div>}
+      {error && <ErrorBanner className="mb-4" message={errorMessage(error, "产品加载失败")} />}
+      {actionError && (
+        <ErrorBanner className="mb-4" message={actionError} onDismiss={() => setActionError(null)} />
+      )}
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div className="lumina-card">
-          <div className="lumina-card-header">全部产品</div>
-          <div className="lumina-card-value">{stats.total}</div>
-        </div>
-        <div className="lumina-card">
-          <div className="lumina-card-header">使用中</div>
-          <div className="lumina-card-value">{stats.active}</div>
-        </div>
-        <div className="lumina-card">
-          <div className="lumina-card-header">最常见类别</div>
-          <div className="lumina-card-value" style={{ fontSize: "1.5rem" }}>
-            {stats.topCategory === "—" ? "—" : `${CATEGORY_EMOJI[stats.topCategory] ?? ""} ${stats.topCategory}`}
-          </div>
-        </div>
-        <div className="lumina-card">
-          <div className="lumina-card-header">本月新增</div>
-          <div className="lumina-card-value">{stats.thisMonth}</div>
-        </div>
+      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="全部产品" value={stats.total} />
+        <StatCard label="使用中" value={stats.active} />
+        <StatCard
+          label="最常见类别"
+          value={
+            <span className="text-2xl">
+              {stats.topCategory === "—"
+                ? "—"
+                : `${CATEGORY_EMOJI[stats.topCategory] ?? ""} ${stats.topCategory}`}
+            </span>
+          }
+        />
+        <StatCard label="本月新增" value={stats.thisMonth} />
       </div>
 
       {/* filters */}
-      <div className="flex flex-wrap gap-3 mb-5">
-        <select
-          className="lumina-input"
-          style={{ width: "auto" }}
+      <div className="mb-5 flex flex-wrap gap-3">
+        <Select
+          className="w-auto"
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
         >
           <option value="all">全部状态</option>
           <option value="active">使用中</option>
           <option value="inactive">已停用</option>
-        </select>
-        <select
-          className="lumina-input"
-          style={{ width: "auto" }}
+        </Select>
+        <Select
+          className="w-auto"
           value={categoryFilter}
           onChange={(e) => setCategoryFilter(e.target.value)}
         >
@@ -145,10 +153,9 @@ export default function ProductsView() {
               {CATEGORY_EMOJI[c] ?? ""} {c}
             </option>
           ))}
-        </select>
-        <input
-          className="lumina-input"
-          style={{ flex: 1, minWidth: 160 }}
+        </Select>
+        <Input
+          className="min-w-40 flex-1"
           placeholder="搜索名称或品牌…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
@@ -156,68 +163,73 @@ export default function ProductsView() {
       </div>
 
       {loading && !data ? (
-        <div className="text-sm text-[var(--lumina-text-tertiary)]">加载产品中…</div>
+        <div className="text-sm text-ink-3">加载产品中…</div>
       ) : filtered.length === 0 ? (
-        <div className="lumina-card" style={{ textAlign: "center", padding: "3rem 1rem" }}>
-          <div style={{ fontSize: "3rem", marginBottom: "1rem" }}>📦</div>
-          <h3 className="text-lg font-semibold mb-1">
-            {products.length === 0 ? "还没有添加产品" : "没有符合条件的产品"}
-          </h3>
-          <p className="text-sm text-[var(--lumina-text-tertiary)]">
-            {products.length === 0 ? "点击右上角「添加产品」开始建立你的护肤清单" : "试试调整筛选条件"}
-          </p>
-        </div>
+        <EmptyState
+          icon={<Package size={40} />}
+          title={products.length === 0 ? "还没有添加产品" : "没有符合条件的产品"}
+          description={
+            products.length === 0
+              ? "点击右上角「添加产品」开始建立你的护肤清单"
+              : "试试调整筛选条件"
+          }
+        />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((p) => (
-            <div key={p.id} className="lumina-card flex flex-col" style={{ padding: "1.1rem" }}>
-              <div className="flex items-start justify-between gap-2 mb-2">
+            <Card key={p.id} className="flex flex-col p-4">
+              <div className="mb-2 flex items-start justify-between gap-2">
                 <span className="text-2xl leading-none">{CATEGORY_EMOJI[p.category] ?? "📦"}</span>
                 <span
-                  className="text-[0.72rem] font-semibold px-2 py-0.5 rounded-full"
+                  className="rounded-full px-2 py-0.5 text-[0.72rem] font-semibold"
                   style={{
-                    background: p.is_active ? "var(--lumina-green-soft)" : "rgba(200,200,200,0.15)",
-                    color: p.is_active ? "var(--lumina-green)" : "var(--lumina-text-tertiary)",
+                    background: p.is_active ? "var(--success-soft)" : "var(--surface-2)",
+                    color: p.is_active ? "var(--success)" : "var(--ink-3)",
                   }}
                 >
                   {p.is_active ? "使用中" : "已停用"}
                 </span>
               </div>
-              <div className="font-semibold text-[0.95rem] mb-0.5">{p.name}</div>
-              <div className="text-[0.8rem] text-[var(--lumina-text-tertiary)] mb-1">
+              <div className="mb-0.5 text-[0.95rem] font-semibold">{p.name}</div>
+              <div className="mb-1 text-[0.8rem] text-ink-3">
                 {p.brand || "—"} · {p.category}
               </div>
-              <div className="text-[0.78rem] text-[var(--lumina-text-tertiary)]">
+              <div className="text-[0.78rem] text-ink-3">
                 {p.price !== null && p.price !== undefined ? `¥${p.price.toFixed(2)}` : ""}
                 {p.date_started ? `${p.price != null ? " · " : ""}始于 ${p.date_started}` : ""}
               </div>
-              <div className="flex gap-2 mt-3 pt-3" style={{ borderTop: "1px solid var(--lumina-border)" }}>
-                <button
-                  className="lumina-btn-secondary flex-1 text-[0.8rem]"
+              <div className="mt-3 flex gap-2 border-t border-line pt-3">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
                   disabled={busyId === p.id}
                   onClick={() => toggleActive(p)}
                 >
                   {p.is_active ? "停用" : "启用"}
-                </button>
-                <button
-                  className="lumina-btn-secondary flex-1 text-[0.8rem]"
+                </Button>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="flex-1"
                   onClick={() => {
                     setEditing(p);
                     setDialogOpen(true);
                   }}
                 >
                   编辑
-                </button>
-                <button
-                  className="lumina-btn-secondary flex-1 text-[0.8rem]"
-                  style={{ color: "var(--lumina-red)" }}
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  className="flex-1"
                   disabled={busyId === p.id}
-                  onClick={() => remove(p)}
+                  onClick={() => setDeleting(p)}
                 >
                   删除
-                </button>
+                </Button>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
@@ -228,11 +240,20 @@ export default function ProductsView() {
           onClose={() => setDialogOpen(false)}
           onSaved={() => {
             setDialogOpen(false);
-            invalidate("products");
-            invalidate("routine");
+            refreshProducts();
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={deleting !== null}
+        title="删除产品"
+        description={deleting ? `确定删除「${deleting.name}」吗？此操作不可撤销。` : undefined}
+        confirmLabel="删除"
+        danger
+        onConfirm={confirmDelete}
+        onCancel={() => setDeleting(null)}
+      />
     </div>
   );
 }

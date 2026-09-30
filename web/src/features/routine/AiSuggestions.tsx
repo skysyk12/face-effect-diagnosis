@@ -2,9 +2,16 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Markdown from "react-markdown";
+import { Sparkles } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { useQuery } from "@/lib/api/hooks";
+import { keys } from "@/lib/api/keys";
 import { useModel } from "@/components/ui/ModelProvider";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/input";
+import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
+import { cn } from "@/lib/cn";
 
 const SKIN_TYPES = ["中性", "干性", "油性", "混合性", "敏感性"] as const;
 const CONCERNS = [
@@ -21,14 +28,47 @@ const CONCERNS = [
 ] as const;
 const BUDGETS = ["经济实惠", "适中", "高端", "奢华"] as const;
 
+/** 单选/多选通用的小胶囊组（AI 建议表单专用）。 */
+function PillGroup({
+  options,
+  selected,
+  onToggle,
+}: {
+  options: readonly string[];
+  selected: (v: string) => boolean;
+  onToggle: (v: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {options.map((v) => {
+        const active = selected(v);
+        return (
+          <button
+            key={v}
+            onClick={() => onToggle(v)}
+            aria-pressed={active}
+            style={active ? { background: "var(--grad-accent)" } : undefined}
+            className={cn(
+              "cursor-pointer rounded-full px-3 py-1 text-[0.82rem] font-medium transition-all",
+              active ? "text-accent-ink shadow-sm" : "bg-surface-2 text-ink-2 hover:text-ink"
+            )}
+          >
+            {v}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 /**
  * AI Suggestions tab — one-shot expert prompt via /api/routine/suggestions.
  * Prefills from the archive profile and the active product list where possible.
  */
 export default function AiSuggestions() {
   const { selection } = useModel();
-  const { data: archiveData } = useQuery("archive", () => api.getArchive());
-  const { data: productsData } = useQuery("products", () => api.listProducts());
+  const { data: archiveData } = useQuery(keys.archive, () => api.getArchive());
+  const { data: productsData } = useQuery(keys.products, () => api.listProducts());
 
   const [skinType, setSkinType] = useState<string>("混合性");
   const [concerns, setConcerns] = useState<string[]>([]);
@@ -94,7 +134,7 @@ export default function AiSuggestions() {
       });
       setSuggestion(suggestion);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "生成建议失败");
+      setError(errorMessage(e, "生成建议失败"));
     } finally {
       setSubmitting(false);
     }
@@ -102,100 +142,56 @@ export default function AiSuggestions() {
 
   return (
     <div className="space-y-5">
-      <div className="lumina-card" style={{ padding: "1.25rem" }}>
+      <Card className="p-5">
         <div className="space-y-4">
           <div>
-            <label className="block text-[0.8rem] font-medium mb-1.5">肤质</label>
-            <div className="flex flex-wrap gap-2">
-              {SKIN_TYPES.map((t) => (
-                <button
-                  key={t}
-                  onClick={() => setSkinType(t)}
-                  className="px-3 py-1 rounded-full text-[0.82rem] font-medium transition-colors"
-                  style={{
-                    background: skinType === t ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
-                    color: skinType === t ? "#fff" : "var(--lumina-blue)",
-                  }}
-                >
-                  {t}
-                </button>
-              ))}
-            </div>
+            <label className="mb-1.5 block text-[0.8rem] font-medium">肤质</label>
+            <PillGroup options={SKIN_TYPES} selected={(t) => skinType === t} onToggle={setSkinType} />
           </div>
 
           <div>
-            <label className="block text-[0.8rem] font-medium mb-1.5">主要困扰（至少选 1 项）</label>
-            <div className="flex flex-wrap gap-2">
-              {CONCERNS.map((c) => (
-                <button
-                  key={c}
-                  onClick={() => toggleConcern(c)}
-                  className="px-3 py-1 rounded-full text-[0.82rem] font-medium transition-colors"
-                  style={{
-                    background: concerns.includes(c) ? "var(--lumina-chip-magenta)" : "var(--lumina-red-soft-chip)",
-                    color: concerns.includes(c) ? "#fff" : "var(--lumina-text-secondary)",
-                  }}
-                >
-                  {c}
-                </button>
-              ))}
-            </div>
+            <label className="mb-1.5 block text-[0.8rem] font-medium">主要困扰（至少选 1 项）</label>
+            <PillGroup
+              options={CONCERNS}
+              selected={(c) => concerns.includes(c)}
+              onToggle={toggleConcern}
+            />
           </div>
 
           <div>
-            <label className="block text-[0.8rem] font-medium mb-1.5">目前在用的产品（可选）</label>
-            <textarea
-              className="lumina-input w-full"
+            <label className="mb-1.5 block text-[0.8rem] font-medium">目前在用的产品（可选）</label>
+            <Textarea
               rows={2}
+              className="min-h-0"
               placeholder="列出你目前在用的产品，AI 会结合它们给建议"
               value={currentProducts}
               onChange={(e) => setCurrentProducts(e.target.value)}
             />
             {activeProducts.length > 0 && (
-              <p className="text-[0.72rem] text-[var(--lumina-text-tertiary)] mt-1">
+              <p className="mt-1 text-[0.72rem] text-ink-3">
                 已从产品清单预填 {activeProducts.length} 个在用产品
               </p>
             )}
           </div>
 
           <div>
-            <label className="block text-[0.8rem] font-medium mb-1.5">预算水平</label>
-            <div className="flex flex-wrap gap-2">
-              {BUDGETS.map((b) => (
-                <button
-                  key={b}
-                  onClick={() => setBudget(b)}
-                  className="px-3 py-1 rounded-full text-[0.82rem] font-medium transition-colors"
-                  style={{
-                    background: budget === b ? "var(--lumina-blue)" : "var(--lumina-blue-soft)",
-                    color: budget === b ? "#fff" : "var(--lumina-blue)",
-                  }}
-                >
-                  {b}
-                </button>
-              ))}
-            </div>
+            <label className="mb-1.5 block text-[0.8rem] font-medium">预算水平</label>
+            <PillGroup options={BUDGETS} selected={(b) => budget === b} onToggle={setBudget} />
           </div>
 
-          {error && <div className="text-sm text-[var(--lumina-red)]">{error}</div>}
+          {error && <ErrorBanner message={error} onDismiss={() => setError(null)} />}
 
-          <button
-            className="lumina-btn-primary"
-            onClick={submit}
-            disabled={submitting || concerns.length === 0}
-          >
-            {submitting ? "AI 正在思考…（可能需要 1-2 分钟）" : "✨ 生成专属流程建议"}
-          </button>
+          <Button onClick={submit} disabled={submitting || concerns.length === 0}>
+            <Sparkles size={16} />
+            {submitting ? "AI 正在思考…（可能需要 1-2 分钟）" : "生成专属流程建议"}
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {suggestion && (
-        <div
-          className="lumina-card prose prose-sm max-w-none"
-          style={{ padding: "1.5rem", background: "var(--lumina-red-soft-chip)" }}
-        >
+        <Card className="md-body p-6" style={{ background: "var(--accent-soft)" }}>
           <Markdown>{suggestion}</Markdown>
-        </div>
+        </Card>
       )}
     </div>
   );
