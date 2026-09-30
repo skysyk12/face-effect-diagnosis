@@ -27,19 +27,15 @@ function check(name, ok, detail = "") {
   );
   check("会话列表渲染（新对话按钮）", hasNewBtn);
 
-  // 2. header 有模型弹层按钮
-  const modelBtn = await page.evaluate(() =>
-    Array.from(document.querySelectorAll("button")).some((b) => b.textContent.includes("·"))
-  );
+  // 2. header 有模型弹层按钮（aria-label 稳定选择器；等 selection 加载出 "·"）
+  const modelBtn = await page
+    .waitForSelector('button[aria-label="模型选择"]', { timeout: 5000 })
+    .then(() => true)
+    .catch(() => false);
   check("header 模型入口存在", modelBtn);
 
   // 3. 模型弹层：点击出现两个 select
-  await page.evaluate(() => {
-    const btn = Array.from(document.querySelectorAll("button")).find((b) =>
-      b.textContent.includes("·")
-    );
-    btn && btn.click();
-  });
+  await page.click('button[aria-label="模型选择"]');
   let menuSelects = 0;
   try {
     await page.waitForSelector(".glass-card select", { timeout: 5000 });

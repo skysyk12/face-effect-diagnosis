@@ -15,6 +15,7 @@ export default function ModelMenu() {
       <button
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
+        aria-label="模型选择"
         className="flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-surface px-3 py-1.5 text-xs text-ink-2 transition-colors hover:text-ink"
       >
         <Cpu size={13} className="text-accent" />
