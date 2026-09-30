@@ -1,8 +1,15 @@
 "use client";
 
 import type { ArchiveEvent } from "@/types";
+import { CircleUserRound } from "lucide-react";
 import { api } from "@/lib/api/client";
 import { useQuery } from "@/lib/api/hooks";
+import { keys } from "@/lib/api/keys";
+import { PageHeader } from "@/components/ui/page-header";
+import { Card, CardHeader } from "@/components/ui/card";
+import { Chip } from "@/components/ui/chip";
+import { EmptyState } from "@/components/ui/empty-state";
+import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
 
 /** Archive values are loosely-typed JSON (merged history); normalize here. */
 function normalizeList(value: unknown): string[] {
@@ -24,32 +31,28 @@ function normalizeList(value: unknown): string[] {
 
 function ChipSection({ title, items, color }: { title: string; items: string[]; color: string }) {
   return (
-    <div className="mb-3">
-      <div className="text-[0.85rem] font-semibold mb-1.5">{title}</div>
+    <section aria-label={title} className="mb-3 last:mb-0">
+      <div className="mb-1.5 text-[0.85rem] font-semibold">{title}</div>
       {items.length === 0 ? (
-        <div className="text-[0.85rem] text-[var(--lumina-text-tertiary)]">暂无记录</div>
+        <div className="text-[0.85rem] text-ink-3">暂无记录</div>
       ) : (
-        <div>
+        <div className="flex flex-wrap gap-1.5">
           {items.map((item, i) => (
-            <span
-              key={i}
-              className="lumina-chip"
-              style={{ background: `color-mix(in srgb, ${color} 10%, transparent)`, color }}
-            >
+            <Chip key={i} color={color}>
               {item}
-            </span>
+            </Chip>
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
 export default function ProfileView() {
-  const { data, error, loading } = useQuery("archive", () => api.getArchive());
+  const { data, error, loading } = useQuery(keys.archive, () => api.getArchive());
 
-  if (error) return <div className="text-sm text-[var(--lumina-red)]">档案加载失败：{error}</div>;
-  if (loading && !data) return <div className="text-sm text-[var(--lumina-text-tertiary)]">加载档案中…</div>;
+  if (error) return <ErrorBanner message={errorMessage(error, "档案加载失败")} />;
+  if (loading && !data) return <div className="text-sm text-ink-3">加载档案中…</div>;
   if (!data) return null;
 
   const { archive, events } = data;
@@ -57,56 +60,51 @@ export default function ProfileView() {
 
   return (
     <div>
-      <h1 className="text-2xl font-semibold mb-1">🧾 我的档案</h1>
-      <p className="text-[var(--lumina-text-secondary)] mb-6 text-sm">
-        由 AI 对话自动维护的跨会话记忆
-      </p>
+      <PageHeader title="我的" subtitle="由 AI 对话自动维护的跨会话记忆" />
 
       {!hasData ? (
-        <div className="lumina-card p-6 text-sm text-[var(--lumina-text-secondary)]">
-          还没有档案数据。在对话页告诉我你的皮肤状况、过敏源、护肤目标，我会自动记住。
-        </div>
+        <EmptyState
+          icon={<CircleUserRound size={40} />}
+          title="还没有档案数据"
+          description="在对话页告诉我你的皮肤状况、过敏源、护肤目标，我会自动记住"
+        />
       ) : (
         <>
           {/* Latest state + follow-up */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-            <div className="lumina-card p-4">
-              <div className="lumina-card-header">最新状态</div>
+          <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Card className="p-4">
+              <CardHeader>最新状态</CardHeader>
               <div className="mt-1.5 text-[0.95rem] leading-relaxed">
                 {typeof archive.latest_state === "string" && archive.latest_state
                   ? archive.latest_state
                   : "暂无最新总结"}
               </div>
-            </div>
-            <div className="lumina-card p-4">
-              <ChipSection
-                title="待跟进"
-                items={normalizeList(archive.follow_up)}
-                color="var(--lumina-chip-orange)"
-              />
-            </div>
+            </Card>
+            <Card className="p-4">
+              <ChipSection title="待跟进" items={normalizeList(archive.follow_up)} color="orange" />
+            </Card>
           </div>
 
           {/* Chip sections */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="lumina-card p-4">
-              <ChipSection title="症状" items={normalizeList(archive.symptoms)} color="var(--lumina-chip-red)" />
-              <ChipSection title="触发因素" items={normalizeList(archive.triggers)} color="var(--lumina-chip-magenta)" />
-              <ChipSection title="风险备注" items={normalizeList(archive.risk_notes)} color="var(--lumina-chip-danger)" />
-            </div>
-            <div className="lumina-card p-4">
-              <ChipSection title="目标" items={normalizeList(archive.goals)} color="var(--lumina-chip-blue)" />
-              <ChipSection title="偏好" items={normalizeList(archive.preferences)} color="var(--lumina-chip-green)" />
-              <ChipSection title="护肤流程" items={normalizeList(archive.routines)} color="var(--lumina-chip-purple)" />
-              <ChipSection title="在用产品" items={normalizeList(archive.products)} color="var(--lumina-chip-teal)" />
-            </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <Card className="p-4">
+              <ChipSection title="症状" items={normalizeList(archive.symptoms)} color="red" />
+              <ChipSection title="触发因素" items={normalizeList(archive.triggers)} color="magenta" />
+              <ChipSection title="风险备注" items={normalizeList(archive.risk_notes)} color="danger" />
+            </Card>
+            <Card className="p-4">
+              <ChipSection title="目标" items={normalizeList(archive.goals)} color="blue" />
+              <ChipSection title="偏好" items={normalizeList(archive.preferences)} color="green" />
+              <ChipSection title="护肤流程" items={normalizeList(archive.routines)} color="purple" />
+              <ChipSection title="在用产品" items={normalizeList(archive.products)} color="teal" />
+            </Card>
           </div>
 
           {/* Events */}
           <div className="mt-6">
-            <div className="lumina-card-header mb-2">最近的档案更新</div>
+            <CardHeader className="mb-2">最近的档案更新</CardHeader>
             {events.length === 0 ? (
-              <div className="text-sm text-[var(--lumina-text-tertiary)]">还没有更新记录。</div>
+              <div className="text-sm text-ink-3">还没有更新记录。</div>
             ) : (
               <div className="space-y-2">
                 {events.map((event: ArchiveEvent, i: number) => {
@@ -116,12 +114,12 @@ export default function ProfileView() {
                     .join(", ")
                     .slice(0, 120);
                   return (
-                    <div key={i} className="lumina-card px-4 py-3">
-                      <div className="text-xs text-[var(--lumina-text-tertiary)]">
+                    <Card key={i} className="px-4 py-3">
+                      <div className="text-xs text-ink-3">
                         {event.created_at} · {event.source}
                       </div>
-                      <div className="text-sm mt-0.5">{preview || "档案更新"}</div>
-                    </div>
+                      <div className="mt-0.5 text-sm">{preview || "档案更新"}</div>
+                    </Card>
                   );
                 })}
               </div>
