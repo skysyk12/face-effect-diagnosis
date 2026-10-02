@@ -201,20 +201,9 @@ body {
   outline-offset: 1px;
 }
 
-/* 页面进场微动画（导航切换时页面根节点重新挂载，淡入上移） */
-.app-page > * {
-  animation: fade-up 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-@keyframes fade-up {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
+/* 页面进场动画已由 motion 接管（app/(app)/template.tsx） */
 
 @media (prefers-reduced-motion: reduce) {
-  .app-page > *,
   dialog.ui-dialog[open],
   .thinking-dot {
     animation: none;
