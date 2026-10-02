@@ -34,7 +34,7 @@ export function Dialog({ open, onClose, title, children, className }: DialogProp
     >
       <div
         className={cn(
-          "glass-card w-[min(32rem,calc(100vw-2rem))] max-h-[85vh] overflow-y-auto p-6",
+          "rounded-3xl border border-line bg-surface shadow-pop w-[min(32rem,calc(100vw-2rem))] max-h-[85vh] overflow-y-auto p-6",
           className
         )}
       >

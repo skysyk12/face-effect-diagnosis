@@ -28,7 +28,7 @@ export default function ModelMenu() {
       {open && (
         <>
           <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="glass-card absolute right-0 top-full z-50 mt-2 w-64 p-4">
+          <div className="glass rounded-card absolute right-0 top-full z-50 mt-2 w-64 p-4 shadow-pop">
             <ModelSelector />
           </div>
         </>

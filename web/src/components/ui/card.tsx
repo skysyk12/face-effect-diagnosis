@@ -13,10 +13,6 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   );
 }
 
-export function GlassCard({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
-  return <div {...props} className={cn("glass-card", className)} />;
-}
-
 export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div

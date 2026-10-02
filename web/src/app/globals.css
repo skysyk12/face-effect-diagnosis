@@ -1,11 +1,11 @@
 @import "tailwindcss";
 
 /* ============================================================
-   Lumina — 设计令牌体系（玻璃 / 渐变 / 发光，明暗双主题）
+   Lumina — 设计令牌体系（Apple 大字排版风，明暗双主题）
    三层结构：
    1) :root + @media dark  → 语义变量的具体值（唯一出现 hex 的地方）
    2) @theme inline        → 转发为 Tailwind 工具类（bg-surface 等）
-   3) 组件级类             → .glass / .glass-card / .md-body / .thinking-dot
+   3) 组件级类             → .glass / .md-body / .thinking-dot
    ============================================================ */
 
 /* ---------- 第 1 层：语义令牌（浅色） ---------- */
@@ -18,14 +18,14 @@
   --accent-ink: #ffffff;
   --accent-soft: rgba(124, 92, 252, 0.1);
 
-  /* 中性色（微靛蓝倾向） */
-  --bg: #f6f6fa;
+  /* 中性色（Apple 空气感） */
+  --bg: #f5f5f7;
   --surface: #ffffff;
-  --surface-2: #f0f0f5;
-  --ink: #17171d;
-  --ink-2: #5b5b66;
-  --ink-3: #90909c;
-  --line: rgba(20, 20, 40, 0.08);
+  --surface-2: #ececf1;
+  --ink: #1d1d1f;
+  --ink-2: #6e6e73;
+  --ink-3: #86868b;
+  --line: rgba(0, 0, 0, 0.07);
 
   /* 语义色 */
   --success: #16a34a;
@@ -35,28 +35,18 @@
   --warning: #d97706;
   --warning-soft: rgba(217, 119, 6, 0.1);
 
-  /* 渐变 */
+  /* 渐变（主面已改实心 accent，令牌保留防断引用） */
   --grad-accent: linear-gradient(135deg, var(--accent), var(--accent-2));
   --grad-user-bubble: linear-gradient(135deg, #7c5cfc, #5b8cff);
-  --grad-bg-mesh:
-    radial-gradient(60rem 40rem at 85% -10%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 60%),
-    radial-gradient(50rem 36rem at -10% 110%, color-mix(in srgb, var(--accent-2) 10%, transparent), transparent 60%);
 
-  /* 玻璃材质 */
-  --glass-bg: rgba(255, 255, 255, 0.62);
-  --glass-border: rgba(255, 255, 255, 0.55);
-  --glass-blur: 20px;
-  --glass-shadow: 0 8px 32px rgba(20, 20, 60, 0.08);
+  /* 玻璃材质（收敛：仅浮动元素——移动底栏 / Composer / 顶栏 / 下拉） */
+  --glass-bg: rgba(255, 255, 255, 0.8);
+  --glass-blur: 16px;
 
-  /* 发光（纪律：仅主 CTA / AI 思考指示 / active 导航） */
-  --glow-accent:
-    0 0 0 1px color-mix(in srgb, var(--accent) 40%, transparent),
-    0 4px 24px color-mix(in srgb, var(--accent) 35%, transparent);
-  --glow-soft: 0 0 32px color-mix(in srgb, var(--accent) 18%, transparent);
-
-  /* 阴影 */
-  --shadow-1: 0 1px 2px rgba(16, 16, 40, 0.05), 0 4px 16px rgba(16, 16, 40, 0.05);
-  --shadow-2: 0 8px 32px rgba(16, 16, 40, 0.12);
+  /* 阴影（diffused soft 分层：card / pop / lift） */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.12);
+  --shadow-3: 0 16px 48px rgba(0, 0, 0, 0.14);
 
   /* 图表色板（recharts 统一从这里取色） */
   --chart-1: #7c5cfc;
@@ -90,13 +80,13 @@
     --accent-ink: #1b1035;
     --accent-soft: rgba(167, 139, 250, 0.14);
 
-    --bg: #0c0d13;
-    --surface: #15161e;
-    --surface-2: #1c1e29;
-    --ink: #f2f2f7;
-    --ink-2: #a6a6b3;
-    --ink-3: #6e6e7c;
-    --line: rgba(255, 255, 255, 0.09);
+    --bg: #000000;
+    --surface: #1c1c1e;
+    --surface-2: #2c2c2e;
+    --ink: #f5f5f7;
+    --ink-2: #a1a1a6;
+    --ink-3: #6e6e73;
+    --line: rgba(255, 255, 255, 0.1);
 
     --success: #34d399;
     --success-soft: rgba(52, 211, 153, 0.14);
@@ -107,12 +97,11 @@
 
     --grad-user-bubble: linear-gradient(135deg, #8b6dff, #4f7dff);
 
-    --glass-bg: rgba(21, 22, 30, 0.55);
-    --glass-border: rgba(255, 255, 255, 0.1);
-    --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+    --glass-bg: rgba(28, 28, 30, 0.78);
 
-    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-2: 0 8px 32px rgba(0, 0, 0, 0.45);
+    --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4);
+    --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.55);
+    --shadow-3: 0 16px 48px rgba(0, 0, 0, 0.6);
 
     --chart-1: #a78bfa;
     --chart-2: #22d3ee;
@@ -171,6 +160,16 @@
 
   --shadow-card: var(--shadow-1);
   --shadow-pop: var(--shadow-2);
+  --shadow-lift: var(--shadow-3);
+
+  --radius-card: 1.25rem;
+  --radius-xl2: 1.5rem;
+  --radius-3xl: 1.75rem;
+
+  --text-display: 1.75rem;
+  --text-display--line-height: 1.25;
+  --text-display--letter-spacing: -0.022em;
+  --text-display--font-weight: 700;
 
   --font-sans:
     var(--font-inter), var(--font-noto), "PingFang SC", "Hiragino Sans GB",
@@ -186,8 +185,6 @@ body {
 
 body {
   background-color: var(--bg);
-  background-image: var(--grad-bg-mesh);
-  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -224,21 +221,12 @@ body {
   }
 }
 
-/* 玻璃材质 */
+/* 玻璃材质（仅浮动元素使用） */
 .glass {
   background: var(--glass-bg);
   -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
   backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
-  border: 1px solid var(--glass-border);
-}
-
-.glass-card {
-  background: var(--glass-bg);
-  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
-  backdrop-filter: blur(var(--glass-blur)) saturate(1.4);
-  border: 1px solid var(--glass-border);
-  border-radius: 1.25rem;
-  box-shadow: var(--glass-shadow);
+  border: 1px solid var(--line);
 }
 
 /* 滚动条（color-scheme 已让原生控件跟随主题，这里细化 webkit 样式） */
