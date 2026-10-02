@@ -1,5 +1,8 @@
-import type { ButtonHTMLAttributes, CSSProperties } from "react";
+"use client";
+
+import { motion, type HTMLMotionProps } from "motion/react";
 import { cn } from "@/lib/cn";
+import { springSnappy } from "@/lib/motion";
 
 type Variant = "primary" | "secondary" | "ghost" | "danger";
 type Size = "sm" | "md" | "icon";
@@ -11,15 +14,13 @@ const sizeClasses: Record<Size, string> = {
 };
 
 const variantClasses: Record<Variant, string> = {
-  primary:
-    "text-accent-ink font-medium hover:brightness-[1.06] hover:shadow-[var(--glow-soft)]",
-  secondary:
-    "border border-line bg-surface text-ink hover:bg-surface-2",
+  primary: "bg-accent text-accent-ink font-medium hover:brightness-[1.06]",
+  secondary: "border border-line bg-surface text-ink hover:bg-surface-2",
   ghost: "text-ink-2 hover:bg-surface-2 hover:text-ink",
   danger: "bg-danger-soft text-danger font-medium hover:brightness-[1.03]",
 };
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends HTMLMotionProps<"button"> {
   variant?: Variant;
   size?: Size;
 }
@@ -28,21 +29,20 @@ export function Button({
   variant = "primary",
   size = "md",
   className,
-  style,
+  disabled,
   ...props
 }: ButtonProps) {
-  const mergedStyle: CSSProperties | undefined =
-    variant === "primary"
-      ? { background: "var(--grad-accent)", ...style }
-      : style;
   return (
-    <button
+    <motion.button
       {...props}
-      style={mergedStyle}
+      disabled={disabled}
+      whileHover={disabled ? undefined : { scale: 1.02 }}
+      whileTap={disabled ? undefined : { scale: 0.94 }}
+      transition={springSnappy}
       className={cn(
-        "inline-flex shrink-0 cursor-pointer items-center rounded-full transition-all duration-200",
+        "inline-flex shrink-0 cursor-pointer items-center rounded-full transition-colors duration-150",
         "focus-visible:outline-none focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]",
-        "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:shadow-none disabled:hover:brightness-100",
+        "disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100",
         sizeClasses[size],
         variantClasses[variant],
         className

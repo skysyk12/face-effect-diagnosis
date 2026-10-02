@@ -234,16 +234,15 @@ export default function ProductsView() {
         </div>
       )}
 
-      {dialogOpen && (
-        <ProductFormDialog
-          product={editing}
-          onClose={() => setDialogOpen(false)}
-          onSaved={() => {
-            setDialogOpen(false);
-            refreshProducts();
-          }}
-        />
-      )}
+      <ProductFormDialog
+        open={dialogOpen}
+        product={editing}
+        onClose={() => setDialogOpen(false)}
+        onSaved={() => {
+          setDialogOpen(false);
+          refreshProducts();
+        }}
+      />
 
       <ConfirmDialog
         open={deleting !== null}

@@ -43,6 +43,9 @@
   --glass-bg: rgba(255, 255, 255, 0.8);
   --glass-blur: 16px;
 
+  /* 卡片描边（浅色无边框靠阴影分层，深色 hairline） */
+  --card-border: transparent;
+
   /* 阴影（diffused soft 分层：card / pop / lift） */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
   --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.12);
@@ -99,6 +102,8 @@
 
     --glass-bg: rgba(28, 28, 30, 0.78);
 
+    --card-border: var(--line);
+
     --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5), 0 8px 24px rgba(0, 0, 0, 0.4);
     --shadow-2: 0 12px 40px rgba(0, 0, 0, 0.55);
     --shadow-3: 0 16px 48px rgba(0, 0, 0, 0.6);
@@ -133,6 +138,7 @@
   --color-ink-2: var(--ink-2);
   --color-ink-3: var(--ink-3);
   --color-line: var(--line);
+  --color-card-border: var(--card-border);
   --color-accent: var(--accent);
   --color-accent-2: var(--accent-2);
   --color-accent-ink: var(--accent-ink);
@@ -204,7 +210,6 @@ body {
 /* 页面进场动画已由 motion 接管（app/(app)/template.tsx） */
 
 @media (prefers-reduced-motion: reduce) {
-  dialog.ui-dialog[open],
   .thinking-dot {
     animation: none;
   }
@@ -252,17 +257,13 @@ dialog.ui-dialog::backdrop {
   background: rgba(10, 10, 20, 0.42);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+  opacity: 1;
+  transition: opacity 0.18s ease;
 }
 
-dialog.ui-dialog[open] {
-  animation: dialog-in 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-@keyframes dialog-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
+/* 退出动画期间（dialog 仍 open）遮罩淡出；内容动画由 motion 接管 */
+dialog.ui-dialog--closing::backdrop {
+  opacity: 0;
 }
 
 /* Markdown 排版（AI 回复 / AI 建议共用） */

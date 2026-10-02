@@ -1,12 +1,17 @@
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 
-export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+export function Card({
+  className,
+  hoverable,
+  ...props
+}: HTMLAttributes<HTMLDivElement> & { hoverable?: boolean }) {
   return (
     <div
       {...props}
       className={cn(
-        "rounded-[1.25rem] border border-line bg-surface shadow-card",
+        "rounded-card border border-card-border bg-surface shadow-card",
+        hoverable && "transition-shadow duration-200 hover:shadow-lift",
         className
       )}
     />

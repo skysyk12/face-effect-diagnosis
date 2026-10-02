@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { ProductRow } from "@/types";
 import { PRODUCT_CATEGORIES } from "@/lib/constants";
 import { api } from "@/lib/api/client";
@@ -10,28 +10,43 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { toProductPayload, validateProduct, type ProductForm } from "./validateProduct";
 
-/** 添加/编辑产品弹窗（原生 Dialog：Esc/遮罩关闭）。传 `product` 编辑，null 新建。 */
+const blankForm = (product: ProductRow | null): ProductForm => ({
+  name: product?.name ?? "",
+  brand: product?.brand ?? "",
+  category: product?.category ?? "其他",
+  dateStarted: product?.date_started ?? "",
+  isActive: product?.is_active ?? true,
+  price: product?.price != null ? String(product.price) : "",
+  ingredients: product?.ingredients ?? "",
+  notes: product?.notes ?? "",
+});
+
+/** 添加/编辑产品弹窗（原生 Dialog：Esc/遮罩关闭）。传 `product` 编辑，null 新建。
+ *  始终挂载、由 open 控制显隐（退出动画需要），打开时重置表单。 */
 export default function ProductFormDialog({
+  open,
   product,
   onClose,
   onSaved,
 }: {
+  open: boolean;
   product: ProductRow | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const [form, setForm] = useState<ProductForm>({
-    name: product?.name ?? "",
-    brand: product?.brand ?? "",
-    category: product?.category ?? "其他",
-    dateStarted: product?.date_started ?? "",
-    isActive: product?.is_active ?? true,
-    price: product?.price != null ? String(product.price) : "",
-    ingredients: product?.ingredients ?? "",
-    notes: product?.notes ?? "",
-  });
+  const [form, setForm] = useState<ProductForm>(() => blankForm(product));
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // 每次打开时按当前 product 重置表单
+  useEffect(() => {
+    if (open) {
+      setForm(blankForm(product));
+      setError(null);
+      setSubmitting(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   const patch = (p: Partial<ProductForm>) => setForm((f) => ({ ...f, ...p }));
 
@@ -61,7 +76,7 @@ export default function ProductFormDialog({
   const fieldLabel = "mb-1 block text-[0.8rem] font-medium";
 
   return (
-    <Dialog open onClose={onClose} title={product ? "编辑产品" : "添加产品"}>
+    <Dialog open={open} onClose={onClose} title={product ? "编辑产品" : "添加产品"}>
       <div className="space-y-3">
         <div>
           <label className={fieldLabel}>名称 *</label>
