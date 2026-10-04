@@ -81,19 +81,24 @@ export function Pressable({
   scale = 0.95,
   hoverScale = 1.02,
   onClick,
+  disabled = false,
+  title,
 }: {
   children: ReactNode;
   className?: string;
   scale?: number;
   hoverScale?: number;
   onClick?: () => void;
+  disabled?: boolean;
+  title?: string;
 }) {
   return (
     <motion.div
       className={className}
-      onClick={onClick}
-      whileHover={hoverScale !== 1 ? { scale: hoverScale } : undefined}
-      whileTap={{ scale }}
+      title={title}
+      onClick={disabled ? undefined : onClick}
+      whileHover={!disabled && hoverScale !== 1 ? { scale: hoverScale } : undefined}
+      whileTap={disabled ? undefined : { scale }}
       transition={springSnappy}
     >
       {children}

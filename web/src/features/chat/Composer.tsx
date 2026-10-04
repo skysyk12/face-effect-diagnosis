@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ImagePlus, ArrowUp, X, LoaderCircle } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { Pressable } from "@/lib/motion";
 import type { PendingPhoto } from "./hooks/usePhotoUpload";
 
 interface Props {
@@ -59,12 +60,12 @@ export default function Composer({
           </div>
         )}
 
-        {/* 悬浮 glass 输入条 */}
+        {/* 悬浮 glass 胶囊输入条 */}
         <div
           className={cn(
-            "glass flex items-end gap-1.5 rounded-3xl p-2 transition-all duration-200",
-            "focus-within:shadow-[var(--glow-soft)]",
-            dragOver && "border-accent shadow-[var(--glow-soft)]"
+            "glass flex items-end gap-1.5 rounded-full p-2 transition-all duration-200",
+            "focus-within:shadow-lift",
+            dragOver && "border-accent shadow-lift"
           )}
           onDragOver={(e) => {
             e.preventDefault();
@@ -110,15 +111,19 @@ export default function Composer({
               }
             }}
           />
-          <button
-            className="grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full text-accent-ink transition-all duration-200 hover:brightness-[1.06] disabled:opacity-40"
-            style={{ background: "var(--grad-accent)" }}
-            onClick={send}
+          <Pressable
+            scale={0.88}
+            hoverScale={1.06}
             disabled={disabled || !input.trim()}
+            onClick={send}
             title="发送"
+            className={cn(
+              "grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full bg-accent text-accent-ink",
+              (disabled || !input.trim()) && "cursor-default opacity-40"
+            )}
           >
             <ArrowUp size={18} strokeWidth={2.5} />
-          </button>
+          </Pressable>
         </div>
         <div className="mt-1.5 text-center text-[0.68rem] text-ink-3">
           照片可直接拖入输入框 · 纯文本模型无法看图，分析照片请切换多模态模型

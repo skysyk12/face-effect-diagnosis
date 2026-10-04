@@ -7,6 +7,7 @@ import SessionList from "./SessionList";
 import MessageList from "./MessageList";
 import Composer from "./Composer";
 import ModelMenu from "./ModelMenu";
+import EmptyHero from "./EmptyHero";
 import { useConversations } from "./hooks/useConversations";
 import { useChatSession } from "./hooks/useChatSession";
 import { usePhotoUpload } from "./hooks/usePhotoUpload";
@@ -47,6 +48,10 @@ export default function ChatPage() {
 
   const activeTitle =
     conversations?.find((c) => c.id === session.activeId)?.title ?? "新对话";
+
+  // 空会话（且不在发送中）→ 大字问候空态，点快捷卡直接发出首条消息
+  const showEmpty =
+    session.messages !== null && session.messages.length === 0 && !session.sending;
 
   return (
     <div className="flex h-full min-h-0">
@@ -101,12 +106,16 @@ export default function ChatPage() {
           </div>
         )}
 
-        <MessageList
-          messages={session.messages}
-          sending={session.sending}
-          error={session.error}
-          onDismissError={() => session.setError(null)}
-        />
+        {showEmpty ? (
+          <EmptyHero onPick={handleSend} />
+        ) : (
+          <MessageList
+            messages={session.messages}
+            sending={session.sending}
+            error={session.error}
+            onDismissError={() => session.setError(null)}
+          />
+        )}
 
         <Composer
           onSend={handleSend}

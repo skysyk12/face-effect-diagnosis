@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import type { StoredAgentMessage } from "@/lib/agent/types";
 import { cn } from "@/lib/cn";
+import { StaggerItem } from "@/lib/motion";
 import { ErrorBanner } from "@/components/ui/error-banner";
 
 /**
@@ -148,7 +149,7 @@ function ToolActivityBlock({ calls }: { calls: ActivityCall[] }) {
         <button
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="glass flex cursor-pointer items-center gap-2 rounded-full px-3 py-1.5 text-[0.78rem] text-ink-2 transition-colors hover:text-ink"
+          className="flex cursor-pointer items-center gap-2 rounded-full bg-surface-2 px-3 py-1.5 text-[0.78rem] text-ink-2 transition-colors hover:text-ink"
         >
           <Wrench size={13} className="text-accent" />
           调用了 {calls.length} 个工具
@@ -159,7 +160,7 @@ function ToolActivityBlock({ calls }: { calls: ActivityCall[] }) {
         </button>
 
         {expanded && (
-          <div className="glass mt-1.5 space-y-2 rounded-2xl px-3.5 py-3 text-[13px]">
+          <div className="mt-1.5 space-y-2 rounded-2xl bg-surface-2 px-3.5 py-3 text-[13px]">
             {calls.map((call, i) => {
               const r = isToolResult(call.result) ? call.result : null;
               const failed = r && (r.error || r.ok === false);
@@ -198,8 +199,7 @@ function AssistantRow({ content }: { content: string }) {
       <div className="flex max-w-[92%] gap-3 md:max-w-[85%]">
         <span
           aria-hidden
-          className="mt-1 w-[3px] shrink-0 self-stretch rounded-full"
-          style={{ background: "var(--grad-accent)", boxShadow: "var(--glow-soft)" }}
+          className="mt-1 w-[3px] shrink-0 self-stretch rounded-full bg-accent"
         />
         <div className="md-body min-w-0 py-0.5 text-[15px] leading-relaxed">
           <Markdown>{content}</Markdown>
@@ -213,11 +213,7 @@ function ThinkingRow() {
   return (
     <div className="flex justify-start">
       <div className="flex items-center gap-3">
-        <span
-          aria-hidden
-          className="h-5 w-[3px] rounded-full"
-          style={{ background: "var(--grad-accent)", boxShadow: "var(--glow-soft)" }}
-        />
+        <span aria-hidden className="h-5 w-[3px] rounded-full bg-accent" />
         <span className="flex items-center gap-1.5 py-1">
           <span className="thinking-dot" />
           <span className="thinking-dot" />
@@ -229,8 +225,31 @@ function ThinkingRow() {
   );
 }
 
-const GREETING =
-  "你好，我是 Lumina ✨\n\n直接用一句话记录今天的皮肤状态，比如：\n- “今天泛红 4，痘痘 2 个，昨晚睡了 6.5 小时”\n- “下巴新长了 2 颗痘”\n\n也可以上传照片让我分析（需多模态模型），或问我“最近两周趋势怎么样”。";
+/** 用户消息气泡：实心 accent + 大圆角（空态问候在 ChatPage 的 EmptyHero）。 */
+function UserMessageRow({ item }: { item: Extract<RenderItem, { kind: "user" }> }) {
+  return (
+    <div className="flex justify-end">
+      <div className="max-w-[80%] space-y-1.5">
+        {item.photoIds?.length ? (
+          <div className="flex flex-wrap justify-end gap-2">
+            {item.photoIds.map((id) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                key={id}
+                src={`/api/images?id=${id}`}
+                alt={`照片 ${id}`}
+                className="h-20 w-20 rounded-xl border border-line object-cover"
+              />
+            ))}
+          </div>
+        ) : null}
+        <div className="rounded-[1.375rem] bg-accent px-4 py-2.5 text-[15px] leading-relaxed text-accent-ink shadow-sm">
+          {item.content}
+        </div>
+      </div>
+    </div>
+  );
+}
 
 interface Props {
   messages: StoredAgentMessage[] | null;
@@ -250,43 +269,18 @@ export default function MessageList({ messages, sending, error, onDismissError }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
       <div className="mx-auto max-w-3xl space-y-5">
-        {messages !== null && messages.length === 0 && !sending && (
-          <AssistantRow content={GREETING} />
-        )}
-
-        {items.map((item) => {
-          if (item.kind === "user") {
-            return (
-              <div key={item.key} className="flex justify-end">
-                <div className="max-w-[80%] space-y-1.5">
-                  {item.photoIds?.length ? (
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {item.photoIds.map((id) => (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          key={id}
-                          src={`/api/images?id=${id}`}
-                          alt={`照片 ${id}`}
-                          className="h-20 w-20 rounded-xl border border-line object-cover"
-                        />
-                      ))}
-                    </div>
-                  ) : null}
-                  <div
-                    className="rounded-[18px_18px_4px_18px] px-4 py-2.5 text-[15px] leading-relaxed text-white shadow-sm"
-                    style={{ background: "var(--grad-user-bubble)" }}
-                  >
-                    {item.content}
-                  </div>
-                </div>
-              </div>
-            );
-          }
-          if (item.kind === "activity") {
-            return <ToolActivityBlock key={item.key} calls={item.calls} />;
-          }
-          return <AssistantRow key={item.key} content={item.content} />;
-        })}
+        {/* 首屏交错入场（StaggerItem 延迟封顶第 10 条，新消息挂载时同样淡入） */}
+        {items.map((item, i) => (
+          <StaggerItem key={item.key} index={i}>
+            {item.kind === "user" ? (
+              <UserMessageRow item={item} />
+            ) : item.kind === "activity" ? (
+              <ToolActivityBlock calls={item.calls} />
+            ) : (
+              <AssistantRow content={item.content} />
+            )}
+          </StaggerItem>
+        ))}
 
         {sending && <ThinkingRow />}
 
