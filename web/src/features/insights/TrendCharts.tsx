@@ -16,6 +16,7 @@ import {
 import type { InsightsPayload } from "@/types";
 import { chart, chartTooltipStyle, chartTooltipLabelStyle } from "@/lib/chartTokens";
 import { Card } from "@/components/ui/card";
+import { InView } from "@/lib/motion";
 
 /**
  * Trend tab — dual-line metrics, sleep area chart, redness distribution bars,
@@ -31,6 +32,7 @@ export default function TrendCharts({ data }: { data: InsightsPayload }) {
 
   return (
     <div className="space-y-6">
+      <InView>
       <Card className="p-5">
         <h3 className="text-[0.95rem] font-semibold mb-3">皮肤指标走势</h3>
         <ResponsiveContainer width="100%" height={200}>
@@ -71,7 +73,9 @@ export default function TrendCharts({ data }: { data: InsightsPayload }) {
           </ComposedChart>
         </ResponsiveContainer>
       </Card>
+      </InView>
 
+      <InView>
       <Card className="p-5">
         <h3 className="text-[0.95rem] font-semibold mb-3">睡眠规律</h3>
         <ResponsiveContainer width="100%" height={150}>
@@ -108,7 +112,9 @@ export default function TrendCharts({ data }: { data: InsightsPayload }) {
           </ComposedChart>
         </ResponsiveContainer>
       </Card>
+      </InView>
 
+      <InView>
       <Card className="p-5">
         <h3 className="text-[0.95rem] font-semibold mb-3">泛红程度分布</h3>
         <ResponsiveContainer width="100%" height={150}>
@@ -133,8 +139,10 @@ export default function TrendCharts({ data }: { data: InsightsPayload }) {
           </BarChart>
         </ResponsiveContainer>
       </Card>
+      </InView>
 
       {hasMA && (
+        <InView>
         <Card className="p-5">
           <h3 className="text-[0.95rem] font-semibold mb-3">趋势总览（3 点移动平均）</h3>
           <ResponsiveContainer width="100%" height={150}>
@@ -170,6 +178,7 @@ export default function TrendCharts({ data }: { data: InsightsPayload }) {
             </ComposedChart>
           </ResponsiveContainer>
         </Card>
+        </InView>
       )}
     </div>
   );

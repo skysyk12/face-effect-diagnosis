@@ -3,19 +3,13 @@
 import type { PhotoEntry } from "@/types";
 import { Card } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
+import { Pressable } from "@/lib/motion";
 import { formatDateShort, imageUrl, sideLabel } from "./utils";
 
-/** 网格/时间线共用的照片卡；onOpen 打开灯箱。 */
+/** 网格/时间线共用的照片卡；onOpen 打开灯箱（hover 浮起阴影 + 按压弹簧）。 */
 export function PhotoCard({ photo, onOpen }: { photo: PhotoEntry; onOpen?: (p: PhotoEntry) => void }) {
-  return (
-    <Card
-      className={
-        onOpen
-          ? "cursor-pointer p-3 transition-shadow hover:shadow-[var(--glow-soft)]"
-          : "p-3"
-      }
-      onClick={onOpen ? () => onOpen(photo) : undefined}
-    >
+  const body = (
+    <>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={imageUrl(photo)}
@@ -35,6 +29,17 @@ export function PhotoCard({ photo, onOpen }: { photo: PhotoEntry; onOpen?: (p: P
           </Chip>
         </div>
       </div>
-    </Card>
+    </>
+  );
+
+  if (!onOpen) {
+    return <Card className="p-3">{body}</Card>;
+  }
+  return (
+    <Pressable onClick={() => onOpen(photo)}>
+      <Card hoverable className="cursor-pointer p-3">
+        {body}
+      </Card>
+    </Pressable>
   );
 }

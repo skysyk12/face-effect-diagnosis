@@ -12,6 +12,7 @@ import { Tabs } from "@/components/ui/tabs";
 import { StatCard } from "@/components/ui/stat-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
+import { FadeUp } from "@/lib/motion";
 import TrendCharts from "./TrendCharts";
 import CorrelationCharts from "./CorrelationCharts";
 import CalendarHeatmap from "./CalendarHeatmap";
@@ -29,6 +30,9 @@ type TabKey = (typeof TABS)[number]["key"];
 function isTabKey(v: string | null): v is TabKey {
   return TABS.some((t) => t.key === v);
 }
+
+/** 滚动数字格式化：最多 2 位小数并去尾零（与改动前的原始显示一致） */
+const fmt1 = (v: number) => String(Math.round(v * 100) / 100);
 
 function TrendArrow({ trend, invert = false }: { trend: { delta: number; direction: string } | null; invert?: boolean }) {
   if (!trend) return null;
@@ -86,7 +90,9 @@ export default function InsightsView() {
       />
 
       {tab === "photos" ? (
-        <PhotosView />
+        <FadeUp key="photos">
+          <PhotosView />
+        </FadeUp>
       ) : (
         <>
           {error && <ErrorBanner message={errorMessage(error, "洞察加载失败")} />}
@@ -113,43 +119,47 @@ function InsightsBody({ data, tab }: { data: InsightsPayload; tab: TabKey }) {
 
   return (
     <div>
-      {/* summary stat cards */}
+      {/* summary stat cards（number → CountUp 滚动） */}
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard
           label="平均泛红"
-          value={
-            <>
-              {summary.avgRedness ?? "—"}
-              {summary.avgRedness !== null && <span className="text-base font-normal"> / 10</span>}
-            </>
-          }
+          value={summary.avgRedness ?? "—"}
+          format={fmt1}
+          suffix={summary.avgRedness !== null ? " / 10" : undefined}
           subtitle={<TrendArrow trend={summary.rednessTrend} />}
         />
         <StatCard
           label="平均痘痘"
-          value={
-            <>
-              {summary.avgAcne ?? "—"}
-              {summary.avgAcne !== null && <span className="text-base font-normal"> 颗</span>}
-            </>
-          }
+          value={summary.avgAcne ?? "—"}
+          format={fmt1}
+          suffix={summary.avgAcne !== null ? " 颗" : undefined}
           subtitle={<TrendArrow trend={summary.acneTrend} />}
         />
         <StatCard
           label="平均睡眠"
-          value={
-            <>
-              {summary.avgSleep ?? "—"}
-              {summary.avgSleep !== null && <span className="text-base font-normal"> 小时/晚</span>}
-            </>
-          }
+          value={summary.avgSleep ?? "—"}
+          format={fmt1}
+          suffix={summary.avgSleep !== null ? " 小时/晚" : undefined}
         />
         <StatCard label="记录条数" value={summary.totalEntries} />
       </div>
 
-      {tab === "trends" && <TrendCharts data={data} />}
-      {tab === "correlations" && <CorrelationCharts data={data} />}
-      {tab === "calendar" && <CalendarHeatmap calendar={data.calendar} />}
+      {/* tab 内容切换时 FadeUp 过渡 */}
+      {tab === "trends" && (
+        <FadeUp key="trends">
+          <TrendCharts data={data} />
+        </FadeUp>
+      )}
+      {tab === "correlations" && (
+        <FadeUp key="correlations">
+          <CorrelationCharts data={data} />
+        </FadeUp>
+      )}
+      {tab === "calendar" && (
+        <FadeUp key="calendar">
+          <CalendarHeatmap calendar={data.calendar} />
+        </FadeUp>
+      )}
     </div>
   );
 }

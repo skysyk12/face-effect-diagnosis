@@ -16,6 +16,7 @@ import {
 import type { InsightsPayload } from "@/types";
 import { chart, chartTooltipStyle, chartTooltipLabelStyle } from "@/lib/chartTokens";
 import { Card } from "@/components/ui/card";
+import { InView } from "@/lib/motion";
 
 /**
  * Correlations tab — sleep vs redness / acne scatters with Pearson r
@@ -50,6 +51,7 @@ export default function CorrelationCharts({ data }: { data: InsightsPayload }) {
     <div className="space-y-6">
       {correlations ? (
         <>
+          <InView>
           <Card className="p-5">
             <h3 className="text-[0.95rem] font-semibold mb-1">睡眠 vs 泛红</h3>
             <p className="text-[0.8rem] mb-3" style={{ color: rVerdict(correlations.sleepRedness.r, "泛红")?.color }}>
@@ -91,7 +93,9 @@ export default function CorrelationCharts({ data }: { data: InsightsPayload }) {
               </ScatterChart>
             </ResponsiveContainer>
           </Card>
+          </InView>
 
+          <InView>
           <Card className="p-5">
             <h3 className="text-[0.95rem] font-semibold mb-1">睡眠 vs 痘痘</h3>
             <p className="text-[0.8rem] mb-3" style={{ color: rVerdict(correlations.sleepAcne.r, "痘痘")?.color }}>
@@ -133,15 +137,19 @@ export default function CorrelationCharts({ data }: { data: InsightsPayload }) {
               </ScatterChart>
             </ResponsiveContainer>
           </Card>
+          </InView>
         </>
       ) : (
+        <InView>
         <Card className="p-8 text-center">
           <p className="text-sm text-ink-3">
             需要至少 3 条同时包含睡眠和皮肤指标的记录才能计算相关性
           </p>
         </Card>
+        </InView>
       )}
 
+      <InView>
       <Card className="p-5">
         <h3 className="text-[0.95rem] font-semibold mb-3">饮食触发因素</h3>
         {triggers.length === 0 ? (
@@ -189,6 +197,7 @@ export default function CorrelationCharts({ data }: { data: InsightsPayload }) {
           </>
         )}
       </Card>
+      </InView>
     </div>
   );
 }

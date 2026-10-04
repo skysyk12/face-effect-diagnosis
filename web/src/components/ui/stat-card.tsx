@@ -10,12 +10,18 @@ export function StatCard({
   subtitle,
   icon,
   className,
+  format,
+  suffix,
 }: {
   label: ReactNode;
   value: ReactNode;
   subtitle?: ReactNode;
   icon?: ReactNode;
   className?: string;
+  /** value 为 number 时：滚动数字的格式化（默认取整） */
+  format?: (v: number) => string;
+  /** value 为 number 时：跟在数字后的单位（如「 / 10」） */
+  suffix?: string;
 }) {
   return (
     <Card hoverable className={cn("p-5", className)}>
@@ -24,7 +30,14 @@ export function StatCard({
         {icon ? <span className="text-ink-3">{icon}</span> : null}
       </div>
       <CardValue className="mt-2">
-        {typeof value === "number" ? <AnimatedNumber value={value} /> : value}
+        {typeof value === "number" ? (
+          <>
+            <AnimatedNumber value={value} format={format} />
+            {suffix ? <span className="text-base font-normal">{suffix}</span> : null}
+          </>
+        ) : (
+          value
+        )}
       </CardValue>
       {subtitle ? <CardSubtitle className="mt-1">{subtitle}</CardSubtitle> : null}
     </Card>

@@ -56,18 +56,21 @@ export function StaggerItem({
   className,
   index = 0,
   gap = 0.06,
+  cap = 10,
 }: {
   children: ReactNode;
   className?: string;
   index?: number;
   gap?: number;
+  /** 延迟封顶项数（照片网格 12、chip 云 15） */
+  cap?: number;
 }) {
   return (
     <motion.div
       className={className}
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ ...springBouncy, delay: capIndex(index) * gap }}
+      transition={{ ...springBouncy, delay: capIndex(index, cap) * gap }}
     >
       {children}
     </motion.div>
