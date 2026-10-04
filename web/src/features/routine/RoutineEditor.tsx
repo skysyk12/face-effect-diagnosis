@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Input, Select } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
+import { PopIn, StaggerItem } from "@/lib/motion";
 
 /** Morning/evening step editor, parameterized by routine type. */
 export default function RoutineEditor({
@@ -122,7 +123,10 @@ export default function RoutineEditor({
             {adding ? "收起" : "添加步骤"}
           </Button>
           <Button size="sm" onClick={completeToday} disabled={busy || todayCompleted}>
-            <Check size={15} />
+            {/* 打卡成功瞬间勾选弹入（key 切换触发重挂载） */}
+            <PopIn key={todayCompleted ? "done" : "pending"}>
+              <Check size={15} />
+            </PopIn>
             {todayCompleted ? "今日已完成" : "记录今日完成"}
           </Button>
         </div>
@@ -207,11 +211,9 @@ export default function RoutineEditor({
       ) : (
         <div className="space-y-3">
           {steps.map((step, i) => (
-            <Card key={step.id} className="flex items-center gap-4 px-5 py-4">
-              <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[0.9rem] font-semibold text-accent-ink"
-                style={{ background: "var(--grad-accent)" }}
-              >
+            <StaggerItem key={step.id} index={i}>
+            <Card className="flex items-center gap-4 px-5 py-4">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent text-[0.9rem] font-semibold text-accent-ink">
                 {i + 1}
               </div>
               <div className="min-w-0 flex-1">
@@ -257,6 +259,7 @@ export default function RoutineEditor({
                 </Button>
               </div>
             </Card>
+            </StaggerItem>
           ))}
         </div>
       )}

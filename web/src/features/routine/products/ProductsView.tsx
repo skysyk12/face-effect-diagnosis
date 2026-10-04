@@ -14,6 +14,7 @@ import { Input, Select } from "@/components/ui/input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
 import { ConfirmDialog } from "@/components/ui/dialog";
+import { Lift, StaggerItem } from "@/lib/motion";
 import ProductFormDialog from "./ProductFormDialog";
 
 type StatusFilter = "all" | "active" | "inactive";
@@ -176,8 +177,10 @@ export default function ProductsView() {
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {filtered.map((p) => (
-            <Card key={p.id} className="flex flex-col p-4">
+          {filtered.map((p, i) => (
+            <StaggerItem key={p.id} index={i} className="h-full">
+            <Lift className="h-full">
+            <Card hoverable className="flex h-full flex-col p-4">
               <div className="mb-2 flex items-start justify-between gap-2">
                 <span className="text-2xl leading-none">{CATEGORY_EMOJI[p.category] ?? "📦"}</span>
                 <span
@@ -230,6 +233,8 @@ export default function ProductsView() {
                 </Button>
               </div>
             </Card>
+            </Lift>
+            </StaggerItem>
           ))}
         </div>
       )}

@@ -72,12 +72,8 @@ export default function RoutineView() {
                   <StatCard
                     key={type}
                     label={type === "morning" ? "🌅 早安打卡" : "🌃 晚安打卡"}
-                    value={
-                      <>
-                        {data.streaks[type]}
-                        <span className="text-base font-normal"> 天连续</span>
-                      </>
-                    }
+                    value={data.streaks[type]}
+                    suffix=" 天连续"
                     subtitle={data.todayCompleted[type] ? "今日已完成 ✅" : "今日还未打卡"}
                   />
                 ))}

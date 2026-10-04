@@ -128,6 +128,27 @@ export function Lift({
   );
 }
 
+/* ---------- 弹入标记（勾选 icon 等，scale 0→1 弹性） ---------- */
+export function PopIn({
+  children,
+  className,
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
+  return (
+    <motion.span
+      className={className}
+      style={{ display: "inline-flex" }}
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      transition={springBouncy}
+    >
+      {children}
+    </motion.span>
+  );
+}
+
 /* ---------- 数字滚动（统计卡） ---------- */
 export function AnimatedNumber({
   value,

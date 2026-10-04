@@ -10,6 +10,7 @@ import { Card, CardHeader } from "@/components/ui/card";
 import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
+import { Pressable, StaggerItem } from "@/lib/motion";
 
 /** Archive values are loosely-typed JSON (merged history); normalize here. */
 function normalizeList(value: unknown): string[] {
@@ -38,9 +39,11 @@ function ChipSection({ title, items, color }: { title: string; items: string[]; 
       ) : (
         <div className="flex flex-wrap gap-1.5">
           {items.map((item, i) => (
-            <Chip key={i} color={color}>
-              {item}
-            </Chip>
+            <StaggerItem key={i} index={i} cap={15} gap={0.04}>
+              <Pressable hoverScale={1.06}>
+                <Chip color={color}>{item}</Chip>
+              </Pressable>
+            </StaggerItem>
           ))}
         </div>
       )}

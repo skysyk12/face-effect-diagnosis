@@ -12,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
 import { cn } from "@/lib/cn";
+import { Pressable } from "@/lib/motion";
 
 const SKIN_TYPES = ["中性", "干性", "油性", "混合性", "敏感性"] as const;
 const CONCERNS = [
@@ -43,18 +44,19 @@ function PillGroup({
       {options.map((v) => {
         const active = selected(v);
         return (
-          <button
-            key={v}
-            onClick={() => onToggle(v)}
-            aria-pressed={active}
-            style={active ? { background: "var(--grad-accent)" } : undefined}
-            className={cn(
-              "cursor-pointer rounded-full px-3 py-1 text-[0.82rem] font-medium transition-all",
-              active ? "text-accent-ink shadow-sm" : "bg-surface-2 text-ink-2 hover:text-ink"
-            )}
-          >
-            {v}
-          </button>
+          <Pressable key={v} onClick={() => onToggle(v)}>
+            <span
+              aria-pressed={active}
+              className={cn(
+                "block cursor-pointer select-none rounded-full px-3 py-1 text-[0.82rem] font-medium transition-colors",
+                active
+                  ? "bg-accent text-accent-ink shadow-sm"
+                  : "bg-surface-2 text-ink-2 hover:text-ink"
+              )}
+            >
+              {v}
+            </span>
+          </Pressable>
         );
       })}
     </div>
