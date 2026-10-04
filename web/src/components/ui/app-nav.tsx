@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { motion } from "motion/react";
 import {
   MessageSquare,
   BarChart3,
@@ -10,8 +11,9 @@ import {
   Sparkles,
 } from "lucide-react";
 import { cn } from "@/lib/cn";
+import { springSnappy } from "@/lib/motion";
 
-/** 导航配置单一数据源：桌面玻璃侧栏 + 移动底部 tab bar 共用。 */
+/** 导航配置单一数据源：桌面侧栏 + 移动浮动胶囊底栏共用。 */
 const NAV_ITEMS = [
   { label: "对话", href: "/", icon: MessageSquare },
   { label: "洞察", href: "/insights", icon: BarChart3 },
@@ -28,13 +30,10 @@ export default function AppNav() {
 
   return (
     <>
-      {/* ===== 桌面：玻璃侧栏 ===== */}
-      <aside className="glass sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line px-4 py-6 md:flex">
+      {/* ===== 桌面：侧栏（active 实心 accent 药丸，layoutId 滑动） ===== */}
+      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-surface px-4 py-6 md:flex">
         <Link href="/" className="flex items-center gap-2.5 px-1">
-          <span
-            className="grid h-9 w-9 place-items-center rounded-xl text-white"
-            style={{ background: "var(--grad-accent)", boxShadow: "var(--glow-soft)" }}
-          >
+          <span className="grid h-9 w-9 place-items-center rounded-xl bg-accent text-accent-ink">
             <Sparkles size={18} />
           </span>
           <span>
@@ -54,34 +53,39 @@ export default function AppNav() {
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                style={
-                  active
-                    ? { background: "var(--grad-accent)", boxShadow: "var(--glow-soft)" }
-                    : undefined
-                }
                 className={cn(
-                  "flex h-10 items-center gap-2.5 rounded-xl px-3 text-[0.9rem] transition-all duration-200",
+                  "relative flex h-10 items-center gap-2.5 rounded-xl px-3 text-[0.9rem] transition-colors duration-150",
                   active
                     ? "font-medium text-accent-ink"
                     : "text-ink-2 hover:bg-surface-2 hover:text-ink"
                 )}
               >
-                <Icon size={17} />
-                {item.label}
+                {active ? (
+                  <motion.span
+                    layoutId="nav-pill-desktop"
+                    data-nav-pill="desktop"
+                    className="absolute inset-0 rounded-xl bg-accent"
+                    transition={springSnappy}
+                  />
+                ) : null}
+                <span className="relative z-10 flex items-center gap-2.5">
+                  <Icon size={17} />
+                  {item.label}
+                </span>
               </Link>
             );
           })}
         </nav>
 
-        <div className="mt-auto rounded-2xl bg-accent-soft p-3 text-[0.75rem] leading-relaxed text-ink-2">
+        <div className="mt-auto rounded-card bg-accent-soft p-3 text-[0.75rem] leading-relaxed text-ink-2">
           💡 把自拍拖进对话框，AI 会帮你分析皮肤状态
         </div>
       </aside>
 
-      {/* ===== 移动端：底部玻璃 tab bar ===== */}
+      {/* ===== 移动端：浮动胶囊底栏（active accent-soft 药丸，layoutId 滑动） ===== */}
       <nav
         aria-label="主导航"
-        className="glass fixed inset-x-0 bottom-0 z-40 flex items-stretch justify-around border-t border-line px-2 pb-[env(safe-area-inset-bottom)] md:hidden"
+        className="glass fixed inset-x-4 bottom-4 z-40 flex items-stretch justify-around rounded-full px-2 py-1.5 shadow-pop md:hidden"
       >
         {NAV_ITEMS.map((item) => {
           const active = isActive(pathname, item.href);
@@ -92,12 +96,22 @@ export default function AppNav() {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={cn(
-                "flex flex-1 flex-col items-center gap-0.5 py-2 text-[0.68rem] transition-colors",
+                "relative flex flex-1 flex-col items-center gap-0.5 rounded-full py-1.5 text-[0.68rem] transition-colors duration-150",
                 active ? "font-medium text-accent" : "text-ink-3"
               )}
             >
-              <Icon size={20} />
-              {item.label}
+              {active ? (
+                <motion.span
+                  layoutId="nav-pill-mobile"
+                  data-nav-pill="mobile"
+                  className="absolute inset-0 rounded-full bg-accent-soft"
+                  transition={springSnappy}
+                />
+              ) : null}
+              <span className="relative z-10 flex flex-col items-center gap-0.5">
+                <Icon size={20} />
+                {item.label}
+              </span>
             </Link>
           );
         })}
