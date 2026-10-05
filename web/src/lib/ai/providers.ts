@@ -1,6 +1,10 @@
 import { getRuntimeValue } from "@/lib/env";
 import type { ToolCall } from "@/lib/agent/types";
-import { buildOpenAiBody, parseOpenAiResponse } from "./adapters/openaiCompat";
+import {
+  buildOpenAiBody,
+  createOpenAiStreamParser,
+  parseOpenAiResponse,
+} from "./adapters/openaiCompat";
 import { buildGeminiPayload, parseGeminiResponse } from "./adapters/gemini";
 
 /**
@@ -188,6 +192,96 @@ function finish(
       error: { kind: "parse", message: `Failed to parse response: ${e instanceof Error ? e.message : String(e)}` },
     };
   }
+}
+
+/**
+ * Streaming variant of callProvider. DeepSeek/Qwen use the OpenAI-compatible
+ * SSE stream and fire `onDelta` per content chunk; other providers fall back
+ * to a buffered call and emit the full content as a single delta.
+ */
+export async function callProviderStream(
+  provider: string,
+  model: string,
+  req: ChatRequest,
+  onDelta: (delta: string) => void,
+  timeoutMs: number = DEFAULT_TIMEOUT_MS,
+): Promise<ProviderResult> {
+  if (provider === "deepseek" || provider === "qwen") {
+    const apiKey =
+      provider === "deepseek"
+        ? getRuntimeValue("DEEPSEEK_API_KEY")
+        : getRuntimeValue("DASHSCOPE_API_KEY") || getRuntimeValue("QWEN_API_KEY");
+    if (!apiKey) {
+      return {
+        ok: false,
+        error: {
+          kind: "no_key",
+          message:
+            provider === "deepseek"
+              ? "DEEPSEEK_API_KEY not configured"
+              : "DASHSCOPE_API_KEY (or QWEN_API_KEY) not configured",
+        },
+      };
+    }
+    const url =
+      provider === "deepseek"
+        ? "https://api.deepseek.com/chat/completions"
+        : (getRuntimeValue("QWEN_API_ENDPOINT") ??
+          "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions");
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${apiKey}` },
+        body: JSON.stringify(buildOpenAiBody(req, model, true)),
+        signal: controller.signal,
+      });
+      if (!resp.ok) {
+        const text = await resp.text();
+        return {
+          ok: false,
+          error: {
+            kind: "http",
+            message: `HTTP ${resp.status}: ${text.slice(0, 500)}`,
+            status: resp.status,
+          },
+        };
+      }
+      if (!resp.body) {
+        return { ok: false, error: { kind: "parse", message: "Empty stream body" } };
+      }
+      const parser = createOpenAiStreamParser(onDelta);
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        parser.feed(decoder.decode(value, { stream: true }));
+      }
+      parser.flush();
+      return { ok: true, ...parser.result() };
+    } catch (e) {
+      if (e instanceof Error && e.name === "AbortError") {
+        return {
+          ok: false,
+          error: { kind: "aborted", message: `Request timed out after ${timeoutMs}ms` },
+        };
+      }
+      return {
+        ok: false,
+        error: { kind: "http", message: e instanceof Error ? e.message : String(e) },
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  // Non-streaming fallback (Gemini & unknown providers): one delta at the end.
+  const result = await callProvider(provider, model, req, timeoutMs);
+  if (result.ok && result.content) onDelta(result.content);
+  return result;
 }
 
 /** Plain text call (no tools) — convenience wrapper for simple prompts. */

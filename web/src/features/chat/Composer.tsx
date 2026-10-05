@@ -104,6 +104,15 @@ export default function Composer({
             value={input}
             disabled={disabled}
             onChange={(e) => setInput(e.target.value)}
+            onPaste={(e) => {
+              const files = Array.from(e.clipboardData?.files ?? []).filter((f) =>
+                f.type.startsWith("image/")
+              );
+              if (files.length) {
+                e.preventDefault();
+                onFiles(files);
+              }
+            }}
             onKeyDown={(e) => {
               if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
@@ -126,7 +135,7 @@ export default function Composer({
           </Pressable>
         </div>
         <div className="mt-1.5 text-center text-[0.68rem] text-ink-3">
-          照片可直接拖入输入框 · 纯文本模型无法看图，分析照片请切换多模态模型
+          照片可拖入或粘贴到输入框 · 纯文本模型无法看图，分析照片请切换多模态模型
         </div>
       </div>
     </div>

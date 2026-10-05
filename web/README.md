@@ -1,7 +1,35 @@
 # Lumina Web — 开发进度 README
 
 > 最后更新：2026-10-05
-> 状态：**前端二期重构（Apple 大字排版风 + motion 弹簧动效）Phase 9-16 全部完成 ✅**（此前：一期 8 阶段 + AI-Native 6 Phase + Phase 7 ✅）
+> 状态：**后端 Phase 8（SSE 流式体验地基）完成 ✅**（此前：前端二期 Phase 9-16 ✅ / 一期 8 阶段 ✅ / AI-Native 6 Phase + Phase 7 ✅）
+
+---
+
+## 🌊 后端 Phase 8：SSE 流式体验地基（2026-10-05 完成）
+
+方案：`~/.claude/plans/zippy-giggling-rabin.md`（Phase 8-11，用户指定只做 8/9/10，11 语音+提醒不做）。
+
+### 后端
+- `loop.ts`：`AgentTurnParams` 加 `onEvent`（每个事件实时回调）+ `stream` 开关；`assistant_delta` 逐字事件只走 onEvent、不进 events 数组（非流式 JSON 零污染）
+- `openaiCompat.ts`：`buildOpenAiBody` 加 stream 参数；新增 `createOpenAiStreamParser`（SSE 帧增量解析，tool_calls 按 index 累积拼装）
+- `providers.ts`：`callProviderStream`——DeepSeek/Qwen 真流式（fetch reader 读 SSE），Gemini 非流式降级（整段一次性吐出）
+- `messages/route.ts`：body 加 `stream:true` → 返回 `text/event-stream`，帧序 tool_start/tool_end/assistant_delta…/assistant_message/done（done 携带完整 turn payload）；无 stream 时 JSON 路径不变
+- 新路由 `POST /api/conversations/[id]/title`：仅在 title==="新对话" 时生成（幂等），取首轮对话 chatText 生成 ≤12 字标题，激活死代码 `renameConversation()`
+- `WrittenLogData` 改判别联合（log/photo_analysis/routine_completion + memory/comparison 为 9/10 预埋）；analyze_photo/complete_routine 工具返回 writtenLog
+
+### 前端
+- `client.ts`：`sendMessageStream`（fetch reader 解析 SSE 帧）+ `generateTitle`
+- `useChatSession`：send 改走流式，`liveEvents`/`liveText` 实时状态；done 后仍全量重拉 + invalidate（数据流红线不变）；首轮后自动触发标题生成
+- 新组件 `LiveTurnView`：live 工具活动行（spinner→对勾/警告）+ 逐字 markdown（闪烁光标）+ 无事件时三点思考
+- `MessageList`：富卡片持久化渲染（以 tool result 为准，旧会话同样生效）——PhotoAnalysisCard（缩略图+指标 chip+总结）/ RoutineCheckinCard（打卡+连续天数）；照片 lightbox（AnimatePresence，无新依赖）
+- `Composer`：onPaste 粘贴图片
+
+### 验证（backend-phase8.cjs 14/14 全绿；命名避让前端一期 phase8.cjs）
+- curl 实测：单 turn 79 个 assistant_delta 帧按序到达，tool_start/end 交错，done payload 完整；writtenData=[routine_completion, log]
+- 标题：首次 generated:true（"泛红痘痘护肤记录"），二次幂等 generated:false
+- 非流式 JSON 回归：events 无 delta/done 污染
+- UI：live 工具活动行在 done 前出现；done 后全量重拉渲染；富卡片三种持久化渲染；lightbox 开关；标题自动生成；4 页 200 + pageerror=0
+- 坑：live 工具行 display 文本含"已记录"会污染 done 判定 → 改用 textarea enabled 作为完成信号；合成 dispatchEvent 不触发 React onClick → 用 Playwright 语义 click(position)
 
 ---
 

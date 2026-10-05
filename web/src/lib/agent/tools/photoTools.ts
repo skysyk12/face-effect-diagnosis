@@ -98,6 +98,13 @@ export const analyzePhotoTool = defineTool({
     return {
       result: { ok: true, photo_id: photo.id, date: photo.log_date, side: photo.side, analysis },
       display: `已分析照片 #${photo.id}（${photo.log_date}）`,
+      writtenLog: {
+        type: "photo_analysis" as const,
+        photoId: photo.id,
+        redness: analysis.redness,
+        acneCount: analysis.acne_count,
+        summary: analysis.summary,
+      },
     };
   },
 });

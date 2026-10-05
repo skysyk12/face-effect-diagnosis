@@ -60,16 +60,23 @@ export const completeRoutineTool = defineTool({
   execute: async (input, ctx) => {
     const { created } = completeRoutine(ctx.userId, input.routine_type, input.date);
     const label = input.routine_type === "morning" ? "早安" : "晚安";
+    const streakDays = getRoutineStreak(ctx.userId, input.routine_type);
     return {
       result: {
         routine_type: input.routine_type,
         date: input.date ?? "今天",
         created,
-        streak_days: getRoutineStreak(ctx.userId, input.routine_type),
+        streak_days: streakDays,
       },
       display: created
-        ? `已记录${label}流程打卡（连续 ${getRoutineStreak(ctx.userId, input.routine_type)} 天）`
+        ? `已记录${label}流程打卡（连续 ${streakDays} 天）`
         : `今天${label}流程已打过卡`,
+      writtenLog: {
+        type: "routine_completion" as const,
+        routineType: input.routine_type,
+        created,
+        streakDays,
+      },
     };
   },
 });

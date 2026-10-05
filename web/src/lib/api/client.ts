@@ -97,6 +97,58 @@ export const api = {
     body: { text: string; photoIds?: number[]; provider?: string; model?: string },
   ) => postJson<AgentTurnResponse>(`/api/conversations/${id}/messages`, body),
 
+  /**
+   * 流式发送：同一端点加 stream:true，TurnEvent 帧逐个回调
+   * （assistant_delta 逐字、tool_start/end 实时、done 收尾）。
+   */
+  sendMessageStream: async (
+    id: number,
+    body: { text: string; photoIds?: number[]; provider?: string; model?: string },
+    onEvent: (e: TurnEvent) => void,
+  ): Promise<void> => {
+    const res = await fetch(`/api/conversations/${id}/messages`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...body, stream: true }),
+    });
+    if (!res.ok || !res.body) {
+      let message = `请求失败 (${res.status})`;
+      try {
+        const data = (await res.json()) as { error?: unknown };
+        if (data && data.error) message = String(data.error);
+      } catch {
+        /* keep default */
+      }
+      throw new Error(message);
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const frames = buffer.split("\n\n");
+      buffer = frames.pop() ?? "";
+      for (const frame of frames) {
+        const line = frame.trim();
+        if (!line.startsWith("data:")) continue;
+        try {
+          onEvent(JSON.parse(line.slice(5).trim()) as TurnEvent);
+        } catch {
+          /* ignore malformed frame */
+        }
+      }
+    }
+  },
+
+  /** 首轮回合后生成会话标题（幂等：仅在仍为"新对话"时生成） */
+  generateTitle: (id: number, body: { provider?: string; model?: string }) =>
+    postJson<{ title: string; generated: boolean }>(
+      `/api/conversations/${id}/title`,
+      body,
+    ),
+
   // ===== Photos =====
   uploadPhotos: (files: File[]) => {
     const form = new FormData();

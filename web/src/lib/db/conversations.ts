@@ -133,6 +133,14 @@ export function getConversationMessages(
   return rows.map(toStoredMessage);
 }
 
+/** Earliest messages of a conversation (oldest first) — used for title generation. */
+export function getFirstMessages(conversationId: number, limit = 4): StoredAgentMessage[] {
+  const rows = getDb()
+    .prepare("SELECT * FROM messages WHERE conversation_id = ? ORDER BY id ASC LIMIT ?")
+    .all(conversationId, limit) as MessageRow[];
+  return rows.map(toStoredMessage);
+}
+
 export function appendMessage(conversationId: number, msg: AgentMessage): number {
   const db: Database.Database = getDb();
   const info = db

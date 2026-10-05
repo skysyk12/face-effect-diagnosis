@@ -2,17 +2,20 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Markdown from "react-markdown";
+import { AnimatePresence, motion } from "motion/react";
 import {
   Wrench,
   ChevronDown,
   CircleCheck,
   TriangleAlert,
   ClipboardCheck,
+  Sparkles,
 } from "lucide-react";
-import type { StoredAgentMessage } from "@/lib/agent/types";
+import type { StoredAgentMessage, TurnEvent } from "@/lib/agent/types";
 import { cn } from "@/lib/cn";
 import { StaggerItem } from "@/lib/motion";
 import { ErrorBanner } from "@/components/ui/error-banner";
+import LiveTurnView from "./LiveTurnView";
 
 /**
  * Message stream. Tool activity (assistant tool_calls + tool results) is
@@ -107,6 +110,16 @@ interface ToolResultShape {
     diet_tags: string[];
     skin_notes: string | null;
   };
+  /** analyze_photo 成功结果 */
+  photo_id?: number;
+  analysis?: {
+    redness: number | null;
+    acne_count: number | null;
+    summary: string;
+  };
+  /** complete_routine 结果 */
+  routine_type?: "morning" | "evening";
+  streak_days?: number;
 }
 
 function isToolResult(value: unknown): value is ToolResultShape {
@@ -135,12 +148,87 @@ function LogResultCard({ result }: { result: ToolResultShape }) {
   );
 }
 
-/** 工具活动块：默认折叠为一行，save_log 数据卡片保持内联展开。 */
-function ToolActivityBlock({ calls }: { calls: ActivityCall[] }) {
+/** analyze_photo 富卡片：缩略图 + 指标 chip + 总结（点击缩略图放大）。 */
+function PhotoAnalysisCard({
+  result,
+  onPhotoClick,
+}: {
+  result: ToolResultShape;
+  onPhotoClick?: (id: number) => void;
+}) {
+  const analysis = result.analysis;
+  if (!analysis || !result.photo_id) return null;
+  return (
+    <div className="mt-2 flex gap-3 rounded-xl border border-line bg-surface px-3 py-2.5 text-[13px] leading-relaxed">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={`/api/images?id=${result.photo_id}`}
+        alt={`照片 ${result.photo_id}`}
+        onClick={() => onPhotoClick?.(result.photo_id!)}
+        className="h-16 w-16 shrink-0 cursor-zoom-in rounded-lg border border-line object-cover"
+      />
+      <div className="min-w-0">
+        <span className="flex items-center gap-1.5 font-medium text-accent">
+          <Sparkles size={13} />
+          照片分析{result.date ? ` · ${result.date}` : ""}
+        </span>
+        <div className="mt-1 flex flex-wrap gap-1.5">
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-2">
+            泛红 {analysis.redness ?? "—"}/10
+          </span>
+          <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-2">
+            痘痘 {analysis.acne_count ?? "—"} 颗
+          </span>
+        </div>
+        {analysis.summary ? (
+          <div className="mt-1 line-clamp-2 text-xs text-ink-3">{analysis.summary}</div>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** complete_routine 富卡片：打卡结果 + 连续天数。 */
+function RoutineCheckinCard({ result }: { result: ToolResultShape }) {
+  const label = result.routine_type === "morning" ? "早安" : "晚安";
+  return (
+    <div className="mt-2 rounded-xl border border-line bg-success-soft px-3 py-2 text-[13px] leading-relaxed">
+      <span className="flex items-center gap-1.5 font-medium text-success">
+        <CircleCheck size={14} />
+        {result.created ? `${label}流程打卡成功` : `今天${label}流程已打过卡`}
+      </span>
+      {result.streak_days !== undefined && result.streak_days > 0 ? (
+        <span className="text-ink-2">连续打卡 {result.streak_days} 天</span>
+      ) : null}
+    </div>
+  );
+}
+
+/** 工具活动块：默认折叠为一行，save_log/analyze_photo/complete_routine 数据卡片保持内联展开。 */
+function ToolActivityBlock({
+  calls,
+  onPhotoClick,
+}: {
+  calls: ActivityCall[];
+  onPhotoClick?: (id: number) => void;
+}) {
   const [expanded, setExpanded] = useState(false);
   const logCards = calls.filter((c) => {
     const r = isToolResult(c.result) ? c.result : null;
     return c.name === "save_log" && r?.ok && r.log;
+  });
+  const photoCards = calls.filter((c) => {
+    const r = isToolResult(c.result) ? c.result : null;
+    return c.name === "analyze_photo" && r?.ok && r.analysis && r.photo_id;
+  });
+  const routineCards = calls.filter((c) => {
+    const r = isToolResult(c.result) ? c.result : null;
+    return (
+      c.name === "complete_routine" &&
+      r !== null &&
+      !r.error &&
+      r.routine_type !== undefined
+    );
   });
 
   return (
@@ -187,6 +275,16 @@ function ToolActivityBlock({ calls }: { calls: ActivityCall[] }) {
           const r = call.result as ToolResultShape;
           return <LogResultCard key={i} result={r} />;
         })}
+        {photoCards.map((call, i) => (
+          <PhotoAnalysisCard
+            key={i}
+            result={call.result as ToolResultShape}
+            onPhotoClick={onPhotoClick}
+          />
+        ))}
+        {routineCards.map((call, i) => (
+          <RoutineCheckinCard key={i} result={call.result as ToolResultShape} />
+        ))}
       </div>
     </div>
   );
@@ -226,7 +324,13 @@ function ThinkingRow() {
 }
 
 /** 用户消息气泡：实心 accent + 大圆角（空态问候在 ChatPage 的 EmptyHero）。 */
-function UserMessageRow({ item }: { item: Extract<RenderItem, { kind: "user" }> }) {
+function UserMessageRow({
+  item,
+  onPhotoClick,
+}: {
+  item: Extract<RenderItem, { kind: "user" }>;
+  onPhotoClick?: (id: number) => void;
+}) {
   return (
     <div className="flex justify-end">
       <div className="max-w-[80%] space-y-1.5">
@@ -238,7 +342,8 @@ function UserMessageRow({ item }: { item: Extract<RenderItem, { kind: "user" }> 
                 key={id}
                 src={`/api/images?id=${id}`}
                 alt={`照片 ${id}`}
-                className="h-20 w-20 rounded-xl border border-line object-cover"
+                onClick={() => onPhotoClick?.(id)}
+                className="h-20 w-20 cursor-zoom-in rounded-xl border border-line object-cover"
               />
             ))}
           </div>
@@ -256,15 +361,18 @@ interface Props {
   sending: boolean;
   error: string | null;
   onDismissError: () => void;
+  /** 流式进行中的实时状态（工具活动 + 逐字文本） */
+  live?: { events: TurnEvent[]; streamingText: string };
 }
 
-export default function MessageList({ messages, sending, error, onDismissError }: Props) {
+export default function MessageList({ messages, sending, error, onDismissError, live }: Props) {
   const endRef = useRef<HTMLDivElement>(null);
   const items = useMemo(() => toRenderItems(messages ?? []), [messages]);
+  const [lightboxId, setLightboxId] = useState<number | null>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [items.length, sending]);
+  }, [items.length, sending, live?.streamingText.length]);
 
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 md:px-6">
@@ -273,16 +381,21 @@ export default function MessageList({ messages, sending, error, onDismissError }
         {items.map((item, i) => (
           <StaggerItem key={item.key} index={i}>
             {item.kind === "user" ? (
-              <UserMessageRow item={item} />
+              <UserMessageRow item={item} onPhotoClick={setLightboxId} />
             ) : item.kind === "activity" ? (
-              <ToolActivityBlock calls={item.calls} />
+              <ToolActivityBlock calls={item.calls} onPhotoClick={setLightboxId} />
             ) : (
               <AssistantRow content={item.content} />
             )}
           </StaggerItem>
         ))}
 
-        {sending && <ThinkingRow />}
+        {sending &&
+          (live ? (
+            <LiveTurnView events={live.events} streamingText={live.streamingText} />
+          ) : (
+            <ThinkingRow />
+          ))}
 
         {error && (
           <div className="flex justify-center">
@@ -292,6 +405,31 @@ export default function MessageList({ messages, sending, error, onDismissError }
 
         <div ref={endRef} />
       </div>
+
+      {/* 照片 lightbox（消息内缩略图点击放大，无新依赖） */}
+      <AnimatePresence>
+        {lightboxId !== null && (
+          <motion.div
+            className="fixed inset-0 z-50 grid cursor-zoom-out place-items-center bg-black/70 p-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            onClick={() => setLightboxId(null)}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <motion.img
+              src={`/api/images?id=${lightboxId}`}
+              alt={`照片 ${lightboxId}`}
+              className="max-h-full max-w-full rounded-2xl object-contain shadow-pop"
+              initial={{ scale: 0.92, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              transition={{ type: "spring", stiffness: 300, damping: 26 }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

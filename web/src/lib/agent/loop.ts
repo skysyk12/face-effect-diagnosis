@@ -2,7 +2,7 @@ import fs from "fs";
 import { encodeImageToBase64 } from "@/lib/images";
 import { resolveImagePath } from "@/lib/paths";
 import { getPhotoById } from "@/lib/db";
-import { callProvider } from "@/lib/ai/providers";
+import { callProvider, callProviderStream } from "@/lib/ai/providers";
 import { getModelMeta } from "@/lib/ai/models";
 import { modelSupportsVision } from "@/lib/ai/text";
 import {
@@ -45,6 +45,10 @@ export interface AgentTurnParams {
   provider: string;
   model: string;
   userId: number;
+  /** live event sink — every pushed event is also forwarded here (SSE mode) */
+  onEvent?: (e: TurnEvent) => void;
+  /** stream assistant text token-by-token (assistant_delta events) */
+  stream?: boolean;
 }
 
 interface PendingImage {
@@ -98,7 +102,14 @@ export async function runAgentTurn(params: AgentTurnParams): Promise<AgentTurnRe
   const writtenData: WrittenLogData[] = [];
   let seq = 0;
   const pushEvent = (event: Omit<TurnEvent, "seq">) => {
-    events.push({ seq: seq++, ...event });
+    const e = { seq: seq++, ...event };
+    events.push(e);
+    params.onEvent?.(e);
+  };
+  // Live text chunks stream out but are NOT collected into `events`
+  // (they would flood the non-streaming JSON response with deltas).
+  const emitDelta = (delta: string) => {
+    params.onEvent?.({ seq: seq++, type: "assistant_delta", delta, display: "" });
   };
 
   // Models without reliable tool calling cannot drive the loop at all.
@@ -132,18 +143,16 @@ export async function runAgentTurn(params: AgentTurnParams): Promise<AgentTurnRe
   let assistantMessage: AgentMessage = { role: "assistant", content: "" };
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
-    const result = await callProvider(
-      provider,
-      model,
-      {
-        system,
-        messages: history,
-        tools,
-        // images ride along only while the last message is still the user's
-        images: iteration === 0 && images.length ? images : undefined,
-      },
-      60_000,
-    );
+    const request = {
+      system,
+      messages: history,
+      tools,
+      // images ride along only while the last message is still the user's
+      images: iteration === 0 && images.length ? images : undefined,
+    };
+    const result = params.stream
+      ? await callProviderStream(provider, model, request, emitDelta, 60_000)
+      : await callProvider(provider, model, request, 60_000);
 
     if (!result.ok) {
       const text = `抱歉，AI 调用失败（${result.error.kind}）：${result.error.message}`;

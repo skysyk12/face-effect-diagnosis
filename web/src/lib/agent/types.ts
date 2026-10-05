@@ -36,7 +36,13 @@ export interface Conversation {
   updatedAt: string;
 }
 
-export type TurnEventType = "tool_start" | "tool_end" | "assistant_message" | "error";
+export type TurnEventType =
+  | "tool_start"
+  | "tool_end"
+  | "assistant_message"
+  | "assistant_delta"
+  | "done"
+  | "error";
 
 export interface TurnEvent {
   seq: number;
@@ -44,11 +50,31 @@ export interface TurnEvent {
   toolName?: string;
   ok?: boolean;
   display: string;
+  /** assistant_delta: incremental text chunk (live streaming only) */
+  delta?: string;
+  /** done: the full AgentTurnResponse payload (sent by the SSE route) */
+  payload?: unknown;
 }
 
-/** A successful tool execution's contribution to the turn response. */
-export interface WrittenLogData {
-  type: "log";
-  date: string;
-  fields: string[];
-}
+/**
+ * A successful tool execution's contribution to the turn response.
+ * Discriminated union — memory/comparison variants are pre-registered for
+ * Phase 9/10 so the wire shape stays stable.
+ */
+export type WrittenLogData =
+  | { type: "log"; date: string; fields: string[] }
+  | {
+      type: "photo_analysis";
+      photoId: number;
+      redness: number | null;
+      acneCount: number | null;
+      summary: string;
+    }
+  | {
+      type: "routine_completion";
+      routineType: "morning" | "evening";
+      created: boolean;
+      streakDays: number;
+    }
+  | { type: "memory"; memoryId: number; kind: string; content: string }
+  | { type: "comparison"; comparisonId: number; overall: string };

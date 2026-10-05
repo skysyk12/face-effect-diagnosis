@@ -114,6 +114,7 @@ export default function ChatPage() {
             sending={session.sending}
             error={session.error}
             onDismissError={() => session.setError(null)}
+            live={{ events: session.liveEvents, streamingText: session.liveText }}
           />
         )}
 
