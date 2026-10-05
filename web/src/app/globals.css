@@ -35,9 +35,8 @@
   --warning: #d97706;
   --warning-soft: rgba(217, 119, 6, 0.1);
 
-  /* 渐变（主面已改实心 accent，令牌保留防断引用） */
+  /* 渐变（主面已改实心 accent；仅 CalendarHeatmap 图例沿用） */
   --grad-accent: linear-gradient(135deg, var(--accent), var(--accent-2));
-  --grad-user-bubble: linear-gradient(135deg, #7c5cfc, #5b8cff);
 
   /* 玻璃材质（收敛：仅浮动元素——移动底栏 / Composer / 顶栏 / 下拉） */
   --glass-bg: rgba(255, 255, 255, 0.8);
@@ -97,8 +96,6 @@
     --danger-soft: rgba(248, 113, 113, 0.14);
     --warning: #fbbf24;
     --warning-soft: rgba(251, 191, 36, 0.14);
-
-    --grad-user-bubble: linear-gradient(135deg, #8b6dff, #4f7dff);
 
     --glass-bg: rgba(28, 28, 30, 0.78);
 

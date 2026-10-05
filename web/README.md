@@ -1,9 +1,45 @@
 # Lumina Web — 开发进度 README
 
-> 最后更新：2026-09-30
-> 状态：**前端彻底重构 8 阶段全部完成 ✅**（此前：AI-Native 重构 6 Phase + Phase 7 ✅）
+> 最后更新：2026-10-05
+> 状态：**前端二期重构（Apple 大字排版风 + motion 弹簧动效）Phase 9-16 全部完成 ✅**（此前：一期 8 阶段 + AI-Native 6 Phase + Phase 7 ✅）
 
 ---
+
+## 🍏 前端二期重构：Apple 大字排版风 + 弹簧物理动效（2026-10-05 完成，Phase 9-16）
+
+一期玻璃拟态风用户不满意（"要有审美/动画/过渡/动效"）。先做 4 个可交互 HTML 风格 demo 对比（`/tmp/lumina-style-demos.html`），用户选定 **② Apple 大字排版风**：浅色 `#f5f5f7` 空气感 + 深色纯黑 elevate、大字排版、弹簧物理动效。强调色保留品牌紫罗兰 `#7C5CFC`。方案：`~/.claude/plans/velvet-finding-deer.md`。
+
+### 设计令牌（三层架构不变，只改值）
+- Apple 中性色：浅 `--bg #f5f5f7 / --surface #fff / --ink #1d1d1f`；深 `--bg #000 / --surface #1c1c1e`（elevate 分层）
+- 阴影三层 `--shadow-card/pop/lift`；圆角 `--radius-card 1.25rem`；大字排版 `text-display`（1.75rem / lh1.25 / ls-0.022em / 700）
+- `--card-border` 语义化：浅色 transparent（阴影分层）/ 深色 hairline
+- **渐变退场**：主面全部实心 `bg-accent`；`--grad-accent` 仅日历图例沿用；`--glow-*`/`--grad-bg-mesh`/`--grad-user-bubble`/`.glass-card` 全部删除
+- `.glass` 收敛为仅浮动元素（移动底栏 / Composer / chat 顶栏 / 下拉），blur 16px
+
+### 动效体系（motion@13.5，`from "motion/react"`）
+- 原语层 `src/lib/motion.tsx`：`springSoft/Snappy/Bouncy` 三预设 + `FadeUp` / `StaggerItem`（cap 参数封顶延迟）/ `Pressable`（disabled 参数，按压 .88-.95）/ `Lift` / `PopIn` / `AnimatedNumber`（CountUp）/ `InView`（滚动触发 once）
+- `app/providers.tsx`：`<MotionConfig reducedMotion="user" transition={springSoft}>`（reduce 语义：跳 transform 保 opacity）
+- `app/(app)/template.tsx`：pathname 变化才重挂载的页面入场（无 exit 零延迟；包装 `h-full min-h-0 flex flex-col` 保 chat 高度链）
+- **Dialog 退出动画状态机**：open→false 置 closing → 内容播退出 → onAnimationComplete/240ms 兜底才 `el.close()`；`onCancel` preventDefault 让 Esc 走同一流；**调用方不得条件挂载 Dialog**（ProductFormDialog 已改 open prop 常挂载 + 打开时重置表单）
+- Tabs / 导航：`layoutId` 滑块与 active 药丸（桌面实心 accent 药丸、移动浮动胶囊底栏）
+
+### 页面亮点
+- **对话**：空态大字问候（1.9rem h1 + 4 张 Pressable+Lift 快捷白卡，点击直接发出）；消息流 StaggerItem 交错；user 气泡实心 accent `rounded-[1.375rem]`；Composer 胶囊输入条 + 发送钮 Pressable .88；ModelMenu AnimatePresence 进出场
+- **洞察**：StatCard 数字 CountUp（format/suffix 透传）；tab 内容 FadeUp；图表卡 InView（不碰 recharts 内部）；照片网格交错 cap 12 + PhotoCard 弹簧 + Lightbox 沿用 Dialog 动画
+- **护肤**：步骤交错 + 序号实心 accent + 打卡勾选 PopIn；PillGroup 胶囊 Pressable；产品网格 Stagger+Lift
+- **我的**：chip 云交错 cap 15 + Pressable
+
+### Bundle（Phase 16 构建，motion 为唯一新增运行时依赖）
+shared First Load 102 kB；`/` 196 kB · `/insights` 283 kB（含 recharts）· `/routine` 194 kB · `/profile` 153 kB
+
+### 验证（phase9-16 全绿：14/11/17/11/16/15/14/10）
+- 每阶段 `scripts/verify/phaseN.cjs` Playwright DOM 级断言（computedStyle/inline style/HTTP，不截图）
+- phase16 矩阵：**4 页 × 明/暗 × 正常/reduce = 16 上下文 pageerror=0**；reduce mid-animation `transform:none`、正常模式有位移（判别力）；日历渐变图例存活；红线 grep=0
+- commit 链：`5fca0cc`(9) → `b6d1da5`(10) → `7dcefec`(11) → `1768e73`(12) → `0d0261f`(13) → `6219d3e`(14) → `d83ae00`(15) → (16)
+
+---
+
+## 🎨 前端一期重构（2026-09-30 完成，8 阶段；视觉已被二期取代，IA/原语层沿用）
 
 ## 🎨 前端彻底重构（2026-09-30 完成，8 阶段）
 
