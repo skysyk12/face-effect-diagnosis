@@ -1,10 +1,81 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { PhotoEntry } from "@/types";
+import { LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
+import { api, type ComparisonItem } from "@/lib/api/client";
+import { errorMessage } from "@/components/ui/error-banner";
 import { Card } from "@/components/ui/card";
 import { Select } from "@/components/ui/input";
+import { Pressable } from "@/lib/motion";
+import { cn } from "@/lib/cn";
 import { daysBetween, formatDateLong, imageUrl, sideLabel } from "./utils";
+
+const OVERALL_LABELS: Record<string, { label: string; cls: string }> = {
+  improved: { label: "好转", cls: "bg-success-soft text-success" },
+  worsened: { label: "加重", cls: "bg-danger-soft text-danger" },
+  stable: { label: "稳定", cls: "bg-surface-2 text-ink-2" },
+  unclear: { label: "不明确", cls: "bg-warning-soft text-warning" },
+};
+
+/** AI 对比结果卡（缓存与新生成共用渲染）。 */
+function AiComparisonCard({ comparison }: { comparison: ComparisonItem }) {
+  const r = comparison.result;
+  const overall = OVERALL_LABELS[r.overall] ?? OVERALL_LABELS.unclear;
+
+  if (!r.comparable) {
+    return (
+      <Card className="mt-4 border-warning/40 bg-warning-soft px-4 py-3 text-sm">
+        <div className="flex items-center gap-1.5 font-medium text-warning">
+          <TriangleAlert size={14} />
+          两张照片不适合直接对比
+        </div>
+        <div className="mt-1 text-ink-2">{r.reason ?? "部位或朝向不一致"}</div>
+        <div className="mt-1 text-xs text-ink-3">建议选择同一侧脸、相近构图的两张照片。</div>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="mt-4 px-4 py-3 text-sm">
+      <div className="flex items-center gap-2">
+        <span className="flex items-center gap-1.5 font-medium text-accent">
+          <Sparkles size={14} />
+          AI 对比分析
+        </span>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", overall.cls)}>
+          {overall.label}
+        </span>
+        <span className="text-xs text-ink-3">{comparison.model}</span>
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {(["redness", "acne"] as const).map((k) => {
+          const m = r.metrics[k];
+          if (m.delta === null) return null;
+          const color = m.delta < 0 ? "text-success" : m.delta > 0 ? "text-danger" : "text-ink-2";
+          return (
+            <span key={k} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-2">
+              {k === "redness" ? "泛红" : "痘痘"} {m.before ?? "—"}→{m.after ?? "—"}
+              <span className={cn("ml-1 font-medium", color)}>
+                （{m.delta > 0 ? "+" : ""}
+                {m.delta}）
+              </span>
+            </span>
+          );
+        })}
+      </div>
+      {r.narrative ? <div className="mt-2 leading-relaxed text-ink-2">{r.narrative}</div> : null}
+      {r.findings.length ? (
+        <ul className="mt-1.5 list-inside list-disc text-xs text-ink-3">
+          {r.findings.slice(0, 4).map((f, i) => (
+            <li key={i}>{f}</li>
+          ))}
+        </ul>
+      ) : null}
+      {r.caveats ? <div className="mt-1.5 text-xs text-ink-3">⚠ {r.caveats}</div> : null}
+    </Card>
+  );
+}
 
 /** 对比模式：选两个日期（+当日第几张），输出泛红/痘痘变化摘要。 */
 export function PhotoCompare({ photos }: { photos: PhotoEntry[] }) {
@@ -17,6 +88,12 @@ export function PhotoCompare({ photos }: { photos: PhotoEntry[] }) {
   const [beforeIdx, setBeforeIdx] = useState(0);
   const [afterDate, setAfterDate] = useState<string>("");
   const [afterIdx, setAfterIdx] = useState(0);
+
+  // AI 对比（Phase 10）：选择变化 → 查缓存；按钮点击 → 生成或查看
+  const [comparison, setComparison] = useState<ComparisonItem | null>(null);
+  const [cached, setCached] = useState(false);
+  const [cmpRunning, setCmpRunning] = useState(false);
+  const [cmpError, setCmpError] = useState<string | null>(null);
 
   const initialized = uniqueDates.length >= 2;
   const effectiveBefore = beforeDate || uniqueDates[1] || "";
@@ -41,6 +118,43 @@ export function PhotoCompare({ photos }: { photos: PhotoEntry[] }) {
     effectiveBefore && effectiveAfter
       ? Math.abs(daysBetween(effectiveBefore, effectiveAfter))
       : 0;
+
+  const beforeId = before?.id;
+  const afterId = after?.id;
+
+  // 选择变化：重置结果并查缓存（决定按钮文案"查看/生成"）
+  useEffect(() => {
+    setComparison(null);
+    setCached(false);
+    setCmpError(null);
+    if (!beforeId || !afterId || beforeId === afterId) return;
+    let cancelled = false;
+    void api
+      .getComparison(beforeId, afterId)
+      .then((res) => {
+        if (!cancelled && res.comparison) setCached(true);
+      })
+      .catch(() => {
+        /* 缓存探测失败不阻塞：按钮按"生成"展示 */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [beforeId, afterId]);
+
+  const runCompare = () => {
+    if (!beforeId || !afterId || cmpRunning) return;
+    setCmpRunning(true);
+    setCmpError(null);
+    void api
+      .comparePhotos({ before_photo_id: beforeId, after_photo_id: afterId })
+      .then((res) => {
+        setComparison(res.comparison);
+        setCached(res.cached);
+      })
+      .catch((e) => setCmpError(errorMessage(e, "AI 对比失败")))
+      .finally(() => setCmpRunning(false));
+  };
 
   return (
     <div>
@@ -131,8 +245,32 @@ export function PhotoCompare({ photos }: { photos: PhotoEntry[] }) {
             <DiffValue label="泛红变化" diff={rednessDiff} />
             <DiffValue label="痘痘变化" diff={acneDiff} />
           </div>
+
+          {/* ✨ AI 对比分析（已缓存显示"查看"） */}
+          {beforeId && afterId && beforeId !== afterId && (
+            <div className="mt-6">
+              <Pressable
+                onClick={runCompare}
+                disabled={cmpRunning}
+                className={cn(
+                  "inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-accent px-4 py-2 text-sm font-medium text-accent-ink",
+                  cmpRunning && "cursor-default opacity-60",
+                )}
+              >
+                {cmpRunning ? (
+                  <LoaderCircle size={14} className="animate-spin" />
+                ) : (
+                  <Sparkles size={14} />
+                )}
+                {cmpRunning ? "正在对比…" : cached ? "查看 AI 对比分析" : "✨ AI 对比分析"}
+              </Pressable>
+              {cmpError ? <div className="mt-2 text-xs text-danger">{cmpError}</div> : null}
+            </div>
+          )}
         </Card>
       )}
+
+      {comparison && <AiComparisonCard comparison={comparison} />}
     </div>
   );
 }

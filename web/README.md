@@ -1,7 +1,30 @@
 # Lumina Web — 开发进度 README
 
 > 最后更新：2026-10-09
-> 状态：**后端 Phase 9（长期记忆）完成 ✅**（此前：后端 Phase 8 SSE ✅ / 前端二期 Phase 9-16 ✅ / 一期 8 阶段 ✅ / AI-Native 6 Phase + Phase 7 ✅）
+> 状态：**后端 Phase 10（深度分析）完成 ✅**（此前：Phase 9 长期记忆 ✅ / Phase 8 SSE ✅ / 前端二期 Phase 9-16 ✅ / 一期 8 阶段 ✅ / AI-Native 6 Phase + Phase 7 ✅）
+
+---
+
+## 🔬 后端 Phase 10：深度分析（2026-10-09 完成）
+
+照片对比 + AI 周报。至此 zippy 方案用户指定范围（8/9/10）全部完成；Phase 11（语音+提醒）不做。
+
+### 照片对比
+- 迁移 v6：`photo_comparisons`（before/after FK CASCADE、result_json、model，`UNIQUE(before,after)` 做缓存，refresh 整行覆盖）+ `weekly_reports`（`UNIQUE(user,week_start)` 幂等覆盖，存 log_days）
+- `lib/ai/vision.ts`：`comparePhotosViaModel`——双图 base64 一次 vision call（复用 callProvider 多图能力零 adapter 改动）；prompt = 皮肤随访对比接口，**可比性硬校验**（部位/朝向不一致 → comparable:false + reason）、泛红沿用 0-10、caveats 必填、禁医疗措辞；`normalizeComparisonResult` 字段兜底（overall 非法→unclear）
+- `lib/compare.ts`：`runPhotoComparison` 共享入口（工具与路由复用：校验 → HEIC 明确报错 → 缓存 → vision → upsert）
+- 工具 `compare_photos {before_photo_id, after_photo_id, refresh?}`（缓存命中 display 区分；writtenLog 启用 Phase 8 预埋的 comparison 分支）；context 准则：问好转/疗效 → list_photos 找同侧两张再 compare
+- 路由 `POST/GET /api/photos/compare`（**非 agent loop**，复制 suggestions 模式；GET 带 before/after 查缓存供按钮"查看/生成"切换）
+- 前端：PhotoCompare 变化摘要卡下"✨ AI 对比分析"按钮（选择变化自动探缓存）+ 结果卡（overall 徽章/delta chips/narrative/findings/caveats；comparable:false 警告卡）；MessageList ComparisonCard（前后缩略图可放大+徽章+指标）持久化渲染
+
+### AI 周报
+- `POST/GET /api/insights/report`：注入近 7 天洞察+30 天统计+14 天原始序列（前后周比较）+近期对比结论+档案画像；**小数据诚实降级**（本周记录 X/7 注入 prompt，X<4 开头明示数据不足+记录鼓励）；触发因素 |r|<0.3 必须明说证据不足；按周 upsert 覆盖
+- insights 页顶部 `WeeklyReportCard`：生成/重新生成按钮 + markdown 渲染 + 周范围/记录天数/模型署名 + 历史周报折叠列表
+
+### 验证（backend-phase10.cjs 13/13 全绿 + curl 全链路）
+- curl：#1→#11 对比成功（unclear 诚实+caveats 完备）；二次调用 cached:true 且 created_at 不变；GET 缓存 hit/miss；agent 自主 list_photos→compare_photos（writtenData=comparison）；周报 2/7 天降级文案+"证据不足"；二次生成幂等覆盖仍 1 行
+- UI：周报卡降级文案/重新生成按钮；对比视图按钮→结果卡（本机照片构图差异大 → **comparable:false 警告卡，正是计划要求的对抗案例**）；会话内 ComparisonCard 持久化渲染；pageerror=0
+- 坑①：waitForFunction 的 options 是第三参（第二参是 arg）；坑②：legacy HEIC 照片 libvips 解不了（前端上传时已转 JPEG，仅存量有 HEIC）→ runPhotoComparison 提前检测给明确文案，UI 验证选 JPEG 日期
 
 ---
 

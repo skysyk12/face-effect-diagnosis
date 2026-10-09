@@ -17,6 +17,7 @@ import TrendCharts from "./TrendCharts";
 import CorrelationCharts from "./CorrelationCharts";
 import CalendarHeatmap from "./CalendarHeatmap";
 import PhotosView from "./photos/PhotosView";
+import WeeklyReportCard from "./WeeklyReportCard";
 
 const RANGES = [7, 30, 90, 365] as const;
 const TABS = [
@@ -88,6 +89,9 @@ export default function InsightsView() {
         value={tab}
         onChange={setTab}
       />
+
+      {/* AI 周报卡（Phase 10，顶部固定） */}
+      <WeeklyReportCard />
 
       {tab === "photos" ? (
         <FadeUp key="photos">

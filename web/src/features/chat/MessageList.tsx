@@ -94,6 +94,7 @@ const TOOL_LABELS: Record<string, string> = {
   complete_routine: "完成护肤打卡",
   save_memory: "保存记忆",
   search_memories: "检索记忆",
+  compare_photos: "对比照片",
 };
 
 function toolLabel(name: string): string {
@@ -122,6 +123,19 @@ interface ToolResultShape {
   /** complete_routine 结果 */
   routine_type?: "morning" | "evening";
   streak_days?: number;
+  /** compare_photos 成功结果（Phase 10） */
+  comparison_id?: number;
+  comparable?: boolean;
+  overall?: "improved" | "worsened" | "stable" | "unclear";
+  narrative?: string;
+  findings?: string[];
+  caveats?: string;
+  metrics?: {
+    redness: { before: number | null; after: number | null; delta: number | null };
+    acne: { before: number | null; after: number | null; delta: number | null };
+  };
+  before?: { photo_id: number; date: string | null };
+  after?: { photo_id: number; date: string | null };
 }
 
 function isToolResult(value: unknown): value is ToolResultShape {
@@ -206,6 +220,95 @@ function RoutineCheckinCard({ result }: { result: ToolResultShape }) {
   );
 }
 
+const OVERALL_LABELS: Record<string, { label: string; cls: string }> = {
+  improved: { label: "好转", cls: "bg-success-soft text-success" },
+  worsened: { label: "加重", cls: "bg-danger-soft text-danger" },
+  stable: { label: "稳定", cls: "bg-surface-2 text-ink-2" },
+  unclear: { label: "不明确", cls: "bg-warning-soft text-warning" },
+};
+
+function DeltaChip({ label, m }: { label: string; m?: { before: number | null; after: number | null; delta: number | null } }) {
+  if (!m || m.delta === null) return null;
+  const color = m.delta < 0 ? "text-success" : m.delta > 0 ? "text-danger" : "text-ink-2";
+  return (
+    <span className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-ink-2">
+      {label} {m.before ?? "—"}→{m.after ?? "—"}
+      <span className={cn("ml-1 font-medium", color)}>
+        （{m.delta > 0 ? "+" : ""}{m.delta}）
+      </span>
+    </span>
+  );
+}
+
+/** compare_photos 富卡片：前后缩略图 + overall 徽章 + narrative + 指标 delta。 */
+function ComparisonCard({
+  result,
+  onPhotoClick,
+}: {
+  result: ToolResultShape;
+  onPhotoClick?: (id: number) => void;
+}) {
+  if (!result.comparison_id || !result.before || !result.after) return null;
+  const overall = OVERALL_LABELS[result.overall ?? "unclear"] ?? OVERALL_LABELS.unclear;
+
+  if (result.comparable === false) {
+    return (
+      <div className="mt-2 rounded-xl border border-line bg-warning-soft px-3 py-2 text-[13px] leading-relaxed">
+        <span className="flex items-center gap-1.5 font-medium text-warning">
+          <TriangleAlert size={14} />
+          两张照片不适合直接对比
+        </span>
+        <div className="mt-0.5 text-xs text-ink-2">{result.narrative || "部位或朝向不一致"}</div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mt-2 rounded-xl border border-line bg-surface px-3 py-2.5 text-[13px] leading-relaxed">
+      <div className="flex items-center gap-2">
+        <span className="flex items-center gap-1.5 font-medium text-accent">
+          <Sparkles size={13} />
+          照片对比
+        </span>
+        <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium", overall.cls)}>
+          {overall.label}
+        </span>
+      </div>
+      <div className="mt-2 flex items-center gap-2">
+        {[
+          { meta: result.before, tag: "前" },
+          { meta: result.after, tag: "后" },
+        ].map(({ meta, tag }) => (
+          <div key={tag} className="flex items-center gap-1.5">
+            <span className="text-xs text-ink-3">{tag}</span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`/api/images?id=${meta.photo_id}`}
+              alt={`${tag} ${meta.date ?? ""}`}
+              onClick={() => onPhotoClick?.(meta.photo_id)}
+              className="h-14 w-14 cursor-zoom-in rounded-lg border border-line object-cover"
+            />
+            <span className="text-xs text-ink-3">{meta.date ?? ""}</span>
+          </div>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        <DeltaChip label="泛红" m={result.metrics?.redness} />
+        <DeltaChip label="痘痘" m={result.metrics?.acne} />
+      </div>
+      {result.narrative ? <div className="mt-1.5 text-ink-2">{result.narrative}</div> : null}
+      {result.findings?.length ? (
+        <ul className="mt-1 list-inside list-disc text-xs text-ink-3">
+          {result.findings.slice(0, 4).map((f, i) => (
+            <li key={i}>{f}</li>
+          ))}
+        </ul>
+      ) : null}
+      {result.caveats ? <div className="mt-1 text-xs text-ink-3">⚠ {result.caveats}</div> : null}
+    </div>
+  );
+}
+
 /** 工具活动块：默认折叠为一行，save_log/analyze_photo/complete_routine 数据卡片保持内联展开。 */
 function ToolActivityBlock({
   calls,
@@ -231,6 +334,10 @@ function ToolActivityBlock({
       !r.error &&
       r.routine_type !== undefined
     );
+  });
+  const comparisonCards = calls.filter((c) => {
+    const r = isToolResult(c.result) ? c.result : null;
+    return c.name === "compare_photos" && r?.ok && r.comparison_id;
   });
 
   return (
@@ -286,6 +393,13 @@ function ToolActivityBlock({
         ))}
         {routineCards.map((call, i) => (
           <RoutineCheckinCard key={i} result={call.result as ToolResultShape} />
+        ))}
+        {comparisonCards.map((call, i) => (
+          <ComparisonCard
+            key={i}
+            result={call.result as ToolResultShape}
+            onPhotoClick={onPhotoClick}
+          />
         ))}
       </div>
     </div>

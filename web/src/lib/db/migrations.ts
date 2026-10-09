@@ -352,6 +352,40 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 6,
+    name: "photo comparisons + weekly reports",
+    up: (db) => {
+      // Phase 10: 深度分析。photo_comparisons 双图 AI 对比结果缓存
+      //（UNIQUE(before,after) 命中即复用，refresh 时整行覆盖）；
+      // weekly_reports AI 周报按周幂等覆盖（UNIQUE(user,week_start)）。
+      db.exec(`
+        CREATE TABLE photo_comparisons (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          before_photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+          after_photo_id INTEGER NOT NULL REFERENCES photos(id) ON DELETE CASCADE,
+          result_json TEXT NOT NULL,
+          model TEXT NOT NULL,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE (before_photo_id, after_photo_id)
+        );
+        CREATE INDEX idx_photo_comparisons_user ON photo_comparisons(user_id, created_at);
+
+        CREATE TABLE weekly_reports (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          week_start TEXT NOT NULL,
+          content TEXT NOT NULL,
+          model TEXT NOT NULL,
+          log_days INTEGER NOT NULL DEFAULT 0,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          UNIQUE (user_id, week_start)
+        );
+      `);
+    },
+  },
 ];
 
 /** Apply all pending migrations inside transactions. */

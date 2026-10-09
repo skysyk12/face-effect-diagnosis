@@ -10,6 +10,7 @@ import { getProfileTool, updateProfileTool } from "./profileTools";
 import { listProductsTool } from "./productTools";
 import { completeRoutineTool, getRoutineTool } from "./routineTools";
 import { saveMemoryTool, searchMemoriesTool } from "./memoryTools";
+import { comparePhotosTool } from "./comparisonTools";
 
 /**
  * The agent's tool set, assembled. Everything the AI can do to the app
@@ -30,6 +31,7 @@ export const AGENT_TOOLS: Record<string, ToolDefinition> = {
   [completeRoutineTool.name]: completeRoutineTool,
   [saveMemoryTool.name]: saveMemoryTool,
   [searchMemoriesTool.name]: searchMemoriesTool,
+  [comparePhotosTool.name]: comparePhotosTool,
 };
 
 /** Pre-execution labels for the UI activity feed ("正在…"). */
@@ -47,4 +49,5 @@ export const TOOL_START_LABELS: Record<string, string> = {
   complete_routine: "正在记录护肤完成…",
   save_memory: "正在保存记忆…",
   search_memories: "正在检索记忆…",
+  compare_photos: "正在对比照片…",
 };

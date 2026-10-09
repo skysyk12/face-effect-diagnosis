@@ -45,6 +45,44 @@ export interface ModelsResponse {
 
 export interface ModelInfoWithCaps extends ModelInfo {}
 
+/** Phase 10：照片对比结果（与 lib/db/comparisons.ts 对应，前端自有拷贝） */
+export interface ComparisonMetricVal {
+  before: number | null;
+  after: number | null;
+  delta: number | null;
+}
+
+export interface ComparisonResultData {
+  comparable: boolean;
+  reason?: string;
+  overall: "improved" | "worsened" | "stable" | "unclear";
+  metrics: { redness: ComparisonMetricVal; acne: ComparisonMetricVal };
+  findings: string[];
+  narrative: string;
+  caveats: string;
+}
+
+export interface ComparisonItem {
+  id: number;
+  before_photo_id: number;
+  after_photo_id: number;
+  result: ComparisonResultData;
+  model: string;
+  created_at: string | null;
+  before: { photo_id: number; date: string | null };
+  after: { photo_id: number; date: string | null };
+}
+
+export interface WeeklyReportItem {
+  id: number;
+  week_start: string;
+  content: string;
+  model: string;
+  log_days: number;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
 /** /api/memories 的行形状（与 lib/db/memories.ts 的 MemoryRow 对应，前端自有拷贝避免引入服务端模块） */
 export interface MemoryItem {
   id: number;
@@ -207,6 +245,25 @@ export const api = {
 
   // ===== Insights =====
   getInsights: (days: number) => request<InsightsPayload>(`/api/insights?days=${days}`),
+
+  // ===== 深度分析（Phase 10） =====
+  getComparison: (before: number, after: number) =>
+    request<{ comparison: ComparisonItem | null }>(
+      `/api/photos/compare?before=${before}&after=${after}`,
+    ),
+
+  comparePhotos: (body: {
+    before_photo_id: number;
+    after_photo_id: number;
+    refresh?: boolean;
+    provider?: string;
+    model?: string;
+  }) => postJson<{ comparison: ComparisonItem; cached: boolean }>("/api/photos/compare", body),
+
+  listWeeklyReports: () => request<{ reports: WeeklyReportItem[] }>("/api/insights/report"),
+
+  generateWeeklyReport: (body?: { week_start?: string; provider?: string; model?: string }) =>
+    postJson<{ report: WeeklyReportItem }>("/api/insights/report", body ?? {}),
 
   // ===== Products =====
   listProducts: () => request<{ products: ProductRow[] }>("/api/products"),

@@ -8,6 +8,7 @@ export const keys = {
   products: "products",
   routine: "routine",
   memories: (status: "active" | "superseded") => `memories:${status}`,
+  weeklyReports: "weeklyReports",
 } as const;
 
 const RANGES = [7, 30, 90, 365] as const;
