@@ -92,6 +92,8 @@ const TOOL_LABELS: Record<string, string> = {
   list_products: "查看产品库",
   get_routine: "查看护肤流程",
   complete_routine: "完成护肤打卡",
+  save_memory: "保存记忆",
+  search_memories: "检索记忆",
 };
 
 function toolLabel(name: string): string {

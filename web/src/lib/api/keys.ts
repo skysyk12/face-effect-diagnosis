@@ -7,13 +7,21 @@ export const keys = {
   insights: (days: number) => `insights:${days}`,
   products: "products",
   routine: "routine",
+  memories: (status: "active" | "superseded") => `memories:${status}`,
 } as const;
 
 const RANGES = [7, 30, 90, 365] as const;
 
-/** Agent 写操作（聊天回合）后的标准失效集合：logs + archive + 四档 insights。 */
+/** 记忆列表按 status 分键缓存；任何记忆写操作两档都要失效。 */
+export function invalidateMemories(): void {
+  invalidate(keys.memories("active"));
+  invalidate(keys.memories("superseded"));
+}
+
+/** Agent 写操作（聊天回合）后的标准失效集合：logs + archive + memories + 四档 insights。 */
 export function invalidateAfterAgentWrite(): void {
   invalidate(keys.archive);
+  invalidateMemories();
   for (const d of RANGES) {
     invalidate(keys.logs(d));
     invalidate(keys.insights(d));

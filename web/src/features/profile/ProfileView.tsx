@@ -11,6 +11,7 @@ import { Chip } from "@/components/ui/chip";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
 import { Pressable, StaggerItem } from "@/lib/motion";
+import MemorySection from "./MemorySection";
 
 /** Archive values are loosely-typed JSON (merged history); normalize here. */
 function normalizeList(value: unknown): string[] {
@@ -66,11 +67,15 @@ export default function ProfileView() {
       <PageHeader title="我的" subtitle="由 AI 对话自动维护的跨会话记忆" />
 
       {!hasData ? (
-        <EmptyState
-          icon={<CircleUserRound size={40} />}
-          title="还没有档案数据"
-          description="在对话页告诉我你的皮肤状况、过敏源、护肤目标，我会自动记住"
-        />
+        <>
+          <EmptyState
+            icon={<CircleUserRound size={40} />}
+            title="还没有档案数据"
+            description="在对话页告诉我你的皮肤状况、过敏源、护肤目标，我会自动记住"
+          />
+          {/* 长期记忆：档案为空也渲染（与 archive 相互独立） */}
+          <MemorySection />
+        </>
       ) : (
         <>
           {/* Latest state + follow-up */}
@@ -102,6 +107,9 @@ export default function ProfileView() {
               <ChipSection title="在用产品" items={normalizeList(archive.products)} color="teal" />
             </Card>
           </div>
+
+          {/* 长期记忆：chip 网格之后、事件列表之前 */}
+          <MemorySection />
 
           {/* Events */}
           <div className="mt-6">

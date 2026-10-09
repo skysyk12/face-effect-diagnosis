@@ -135,7 +135,7 @@ export async function runAgentTurn(params: AgentTurnParams): Promise<AgentTurnRe
     photoIds,
   });
 
-  const system = buildSystemPrompt(userId, provider, model);
+  const system = buildSystemPrompt(userId, provider, model, userText);
   const tools = toolSpecs(AGENT_TOOLS);
   const toolContext: ToolContext = { userId, provider, model };
 

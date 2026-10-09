@@ -22,25 +22,9 @@ export function modelSupportsVision(provider: string, model: string): boolean {
   return false;
 }
 
-function parseLooseJson(text: string): Record<string, unknown> | null {
-  try {
-    const parsed = JSON.parse(text);
-    if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
-  } catch {
-    /* fall through to substring extraction */
-  }
-  try {
-    const start = text.indexOf("{");
-    const end = text.lastIndexOf("}") + 1;
-    if (start >= 0 && end > start) {
-      const parsed = JSON.parse(text.slice(start, end));
-      if (parsed && typeof parsed === "object") return parsed as Record<string, unknown>;
-    }
-  } catch {
-    /* give up */
-  }
-  return null;
-}
+// parseLooseJson 已抽至 lib/ai/json.ts（memoryExtractor 共用），此处再导出保持既有引用可用
+export { parseLooseJson } from "./json";
+import { parseLooseJson } from "./json";
 
 const SKIN_METRICS_PROMPT = `
     你现在是一个皮肤图像解析接口。请分析这张照片，并严格按以下 JSON 格式输出，不要有任何多余文字：

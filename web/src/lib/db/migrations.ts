@@ -327,6 +327,31 @@ export const MIGRATIONS: Migration[] = [
       }
     },
   },
+  {
+    version: 5,
+    name: "long-term memories",
+    up: (db) => {
+      // Phase 9: cross-conversation memory. kind = 五分类；source 区分
+      // Agent 主动记（save_memory 工具）/ turn 后自动提取 / 手动添加；
+      // status 支持软删与"被新记忆取代"（superseded），均不物理删除。
+      db.exec(`
+        CREATE TABLE memories (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
+          user_id INTEGER NOT NULL,
+          kind TEXT NOT NULL CHECK (kind IN ('fact','preference','episode','insight','plan')),
+          content TEXT NOT NULL,
+          tags TEXT NOT NULL DEFAULT '[]',
+          source TEXT NOT NULL DEFAULT 'extractor' CHECK (source IN ('agent','extractor','manual')),
+          source_ref TEXT,
+          importance INTEGER NOT NULL DEFAULT 3 CHECK (importance BETWEEN 1 AND 5),
+          status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','superseded','deleted')),
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX idx_memories_lookup ON memories(user_id, status, importance, updated_at);
+      `);
+    },
+  },
 ];
 
 /** Apply all pending migrations inside transactions. */

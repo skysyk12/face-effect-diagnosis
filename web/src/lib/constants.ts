@@ -38,3 +38,20 @@ export const ROUTINE_TYPE_LABELS: Record<RoutineType, string> = {
   morning: "早安流程",
   evening: "晚安流程",
 };
+
+export const MEMORY_KINDS = ["fact", "preference", "episode", "insight", "plan"] as const;
+export type MemoryKind = (typeof MEMORY_KINDS)[number];
+
+export const MEMORY_KIND_LABELS: Record<MemoryKind, string> = {
+  fact: "事实",
+  preference: "偏好",
+  episode: "经历",
+  insight: "洞察",
+  plan: "计划",
+};
+
+export const MEMORY_SOURCE_LABELS: Record<string, string> = {
+  agent: "AI 记住",
+  extractor: "自动提取",
+  manual: "手动添加",
+};

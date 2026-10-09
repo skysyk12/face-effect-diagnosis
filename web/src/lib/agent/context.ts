@@ -1,14 +1,28 @@
 import { getLogByDate, getUserArchive, listPhotos } from "@/lib/db";
+import { getActiveMemoriesForPrompt, type MemoryKind } from "@/lib/db/memories";
 import { todayStr, weekdayLabel } from "@/lib/dates";
 import { buildArchiveContext, modelSupportsVision } from "@/lib/ai/text";
 
 /**
  * System prompt assembly for the agent runtime. Context injection stays
- * deliberately light (today's state + the user archive); anything heavier
- * is a tool call away.
+ * deliberately light (today's state + the user archive + top memories);
+ * anything heavier is a tool call away.
  */
 
-export function buildSystemPrompt(userId: number, provider: string, model: string): string {
+const MEMORY_KIND_LABELS: Record<MemoryKind, string> = {
+  fact: "事实",
+  preference: "偏好",
+  episode: "经历",
+  insight: "洞察",
+  plan: "计划",
+};
+
+export function buildSystemPrompt(
+  userId: number,
+  provider: string,
+  model: string,
+  userText = "",
+): string {
   const today = todayStr();
   const weekday = weekdayLabel();
 
@@ -22,6 +36,14 @@ export function buildSystemPrompt(userId: number, provider: string, model: strin
   const archive = getUserArchive(userId);
   const archiveBlock = buildArchiveContext(archive) || "（暂无档案记录）";
 
+  // 相关长期记忆：importance×2 + 近期性 + 与本轮消息的命中评分，top 10（~400 字可控）
+  const memories = getActiveMemoriesForPrompt(userId, userText, 10);
+  const memoryBlock = memories.length
+    ? memories
+        .map((m) => `- [${MEMORY_KIND_LABELS[m.kind]}] ${m.content.slice(0, 80)}`)
+        .join("\n")
+    : "";
+
   const visionLine = modelSupportsVision(provider, model)
     ? "当前模型支持查看图片（用户上传的照片会直接附在消息里）。"
     : "当前模型是纯文本模型，无法查看图片；用户上传照片时请如实说明，并建议切换多模态模型（deepseek-flash / qwen-vl-max-latest）。";
@@ -34,15 +56,18 @@ export function buildSystemPrompt(userId: number, provider: string, model: strin
 - 今日照片：${photoCount} 张
 - ${visionLine}
 
-## 用户长期档案（跨会话记忆）
+## 用户长期档案（画像：稳定属性）
 ${archiveBlock}
-
+${memoryBlock ? `
+## 相关长期记忆（经历：具体事件/计划/偏好）
+${memoryBlock}
+` : ""}
 ## 工具使用准则
 - 需要了解历史情况时先调 get_today_context / query_logs / get_log_stats，不要凭空假设数据。
 - 用户给出明确的量化信息（泛红分数、痘痘数量等）时即可调 save_log 写入；只传用户明确说出的字段，绝不编造数值。修改已有记录同样用 save_log（按日期覆盖对应字段）。
 - 用户问在用什么护肤品或希望护肤建议时，先调 list_products 了解在用产品；聊到护肤流程/打卡时调 get_routine。
 - 用户表示完成了一次护肤流程（如“今晚护肤做完了”）时调 complete_routine 打卡。
-- 发现长期有用的信息（症状、触发因素、产品、目标等）时调 update_profile 更新档案——这是你唯一的记忆途径。
+- 记忆分两层：稳定不变的画像属性（肤质、过敏源、长期目标等）用 update_profile 更新档案；具体的经历、计划安排、偏好、感悟（如“下个月要去海边出差”“上次用某产品刺痛”）用 save_memory 保存。用户问“我之前说过…/我有什么安排/你记得我…”时用 search_memories 检索。
 - 用户上传照片且当前模型支持视觉时，用 analyze_photo 获取分析再讨论。
 - 语气简洁、可执行，用中文回复；一次最多追问一个关键缺失信息。`;
 }

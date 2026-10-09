@@ -45,6 +45,21 @@ export interface ModelsResponse {
 
 export interface ModelInfoWithCaps extends ModelInfo {}
 
+/** /api/memories 的行形状（与 lib/db/memories.ts 的 MemoryRow 对应，前端自有拷贝避免引入服务端模块） */
+export interface MemoryItem {
+  id: number;
+  user_id: number;
+  kind: "fact" | "preference" | "episode" | "insight" | "plan";
+  content: string;
+  tags: string[];
+  source: "agent" | "extractor" | "manual";
+  source_ref: string | null;
+  importance: number;
+  status: "active" | "superseded" | "deleted";
+  created_at: string;
+  updated_at: string;
+}
+
 async function request<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, init);
   if (res.status === 204) return undefined as T;
@@ -170,6 +185,25 @@ export const api = {
 
   syncInbox: () =>
     postJson<{ messages?: { text: string; error: boolean }[] }>("/api/sync-inbox", {}),
+
+  // ===== Memories（长期记忆，Phase 9） =====
+  listMemories: (status?: "active" | "superseded") =>
+    request<{ memories: MemoryItem[] }>(
+      `/api/memories${status ? `?status=${status}` : ""}`,
+    ),
+
+  addMemory: (body: { content: string; kind: string; tags?: string[]; importance?: number }) =>
+    postJson<{ memory: MemoryItem; merged: boolean }>("/api/memories", body),
+
+  setMemoryStatus: (id: number, status: "active" | "superseded" | "deleted") =>
+    request<{ memory: MemoryItem }>(`/api/memories/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    }),
+
+  deleteMemory: (id: number) =>
+    request<void>(`/api/memories/${id}`, { method: "DELETE" }),
 
   // ===== Insights =====
   getInsights: (days: number) => request<InsightsPayload>(`/api/insights?days=${days}`),

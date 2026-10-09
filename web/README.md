@@ -1,7 +1,30 @@
 # Lumina Web — 开发进度 README
 
-> 最后更新：2026-10-05
-> 状态：**后端 Phase 8（SSE 流式体验地基）完成 ✅**（此前：前端二期 Phase 9-16 ✅ / 一期 8 阶段 ✅ / AI-Native 6 Phase + Phase 7 ✅）
+> 最后更新：2026-10-09
+> 状态：**后端 Phase 9（长期记忆）完成 ✅**（此前：后端 Phase 8 SSE ✅ / 前端二期 Phase 9-16 ✅ / 一期 8 阶段 ✅ / AI-Native 6 Phase + Phase 7 ✅）
+
+---
+
+## 🧠 后端 Phase 9：长期记忆（2026-10-09 完成）
+
+档案（archive）= 画像（肤质/过敏源/目标，update_profile 维护）；记忆（memories）= 经历/计划/偏好/感悟。单用户 ~百行规模，不用向量库，打分排序即够。
+
+### 数据与后端
+- 迁移 v5：`memories` 表（kind 五分类 fact/preference/episode/insight/plan、tags JSON、source agent/extractor/manual、importance 1-5、status active/superseded/deleted 软删）+ `idx_memories_lookup`
+- `lib/db/memories.ts`：addMemory 去重合并（规范化精确匹配，或 包含+标签相交/同类 → 合并：importance+1 封顶 5、标签并集、留长文）；`getActiveMemoriesForPrompt` 打分 = importance×2 + 时效（≤7d+4 / ≤30d+2）+ 标签命中+4 / 内容命中+3，取 top10
+- 新工具 `save_memory` / `search_memories`（save 返回 writtenLog `{type:"memory"}`，Phase 8 预埋的联合分支启用）
+- `context.ts`：系统提示注入「相关长期记忆」块 + 准则改写（画像→update_profile，经历/计划/偏好→save_memory，回忆→search_memories）
+- `memoryExtractor.ts`：回合后 fire-and-forget 提取（有 error 事件或 userText<20 字跳过；严格 JSON 含 superseded_ids 软归档旧记忆；排除当日量化数值/寒暄；整体 try/catch 绝不抛错）
+- API：`GET/POST /api/memories`（status/kind/keyword 过滤 + 手动添加）、`PATCH/DELETE /api/memories/[id]`（状态切换 + 软删 204）
+
+### 前端
+- profile 页「长期记忆」分区（`MemorySection.tsx`）：按 kind 分组（计划/偏好/事实/洞察/经历排序）、来源标签（AI 记住/自动提取/手动添加）、重要度圆点、归档/恢复/删除按钮、归档视图切换、手动添加（kind 下拉 + 输入框）
+- 缓存键按 status 分键 `memories:active|superseded`（`invalidateMemories()` 两档同失效）；agent 写操作后 `invalidateAfterAgentWrite` 含 memories
+
+### 验证（backend-phase9.cjs 16/16 全绿 + curl 全链路）
+- curl：会话 A 海边出差 → save_memory writtenData + plan 记忆（第三人称带时间语境、4 标签）；会话 B「我最近有什么安排」跨会话召回海边计划；对抗「泛红5痘痘3睡眠7h」只 save_log 零新记忆；「帮我记住…刺痛」→ episode 记忆；CRUD（supersede/restore/manual/DELETE 204/status+keyword+kind 过滤）全通
+- UI：分区渲染/分组内容/来源标签/手动添加/归档→归档视图→恢复→软删不可见；sqlite v5 + 索引 + 软删行保留
+- 坑①：useQuery 按 key 缓存，切换归档视图 key 不变拿到旧数据 → key 参数化 `memories:<status>`；坑②：档案 chip 区也有 `section[aria-label="偏好"]` → 记忆分区根加 `aria-label="长期记忆"` 限定作用域
 
 ---
 
