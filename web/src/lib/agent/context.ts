@@ -66,6 +66,7 @@ ${memoryBlock}
 - 需要了解历史情况时先调 get_today_context / query_logs / get_log_stats，不要凭空假设数据。
 - 用户给出明确的量化信息（泛红分数、痘痘数量等）时即可调 save_log 写入；只传用户明确说出的字段，绝不编造数值。修改已有记录同样用 save_log（按日期覆盖对应字段）。
 - 用户问在用什么护肤品或希望护肤建议时，先调 list_products 了解在用产品；聊到护肤流程/打卡时调 get_routine。
+- 用户告诉你在用的产品（名称/品牌/成分/用法）时，用 save_product 录入产品库（先 list_products 查重，已有则传 product_id 更新）；用户描述早晚流程顺序时，用 add_routine_step 按顺序逐步建立流程模板（先 get_routine 确认不重复，优先关联产品库 product_id）。流程模板建好后用户说"做完了"才能用 complete_routine 打卡追踪连续性。
 - 用户表示完成了一次护肤流程（如“今晚护肤做完了”）时调 complete_routine 打卡。
 - 记忆分两层：稳定不变的画像属性（肤质、过敏源、长期目标等）用 update_profile 更新档案；具体的经历、计划安排、偏好、感悟（如“下个月要去海边出差”“上次用某产品刺痛”）用 save_memory 保存。用户问“我之前说过…/我有什么安排/你记得我…”时用 search_memories 检索。
 - 用户上传照片且当前模型支持视觉时，用 analyze_photo 获取分析再讨论。

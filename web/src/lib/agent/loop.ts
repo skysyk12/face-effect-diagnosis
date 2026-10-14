@@ -56,6 +56,48 @@ interface PendingImage {
   photoId: number;
 }
 
+/**
+ * The history window (last N messages) can start or end in the middle of
+ * a tool-call sequence. Providers reject that ("tool messages must follow
+ * an assistant tool_calls message" / unanswered tool_calls). Repair the
+ * window: drop tool messages whose call isn't in the window, and strip
+ * tool_calls from assistant messages whose answers were cut off.
+ */
+function sanitizeHistory(history: AgentMessage[]): AgentMessage[] {
+  const callIdsInWindow = new Set<string>();
+  for (const m of history) {
+    if (m.role === "assistant" && m.toolCalls) {
+      for (const c of m.toolCalls) callIdsInWindow.add(c.id);
+    }
+  }
+
+  const answeredCallIds = new Set<string>();
+  const kept: AgentMessage[] = [];
+  for (const m of history) {
+    if (m.role === "tool") {
+      if (m.toolCallId && callIdsInWindow.has(m.toolCallId)) {
+        answeredCallIds.add(m.toolCallId);
+        kept.push(m);
+      }
+      // orphan tool message (its assistant tool_calls was cut off) → drop
+      continue;
+    }
+    kept.push(m);
+  }
+
+  return kept.map((m) => {
+    if (m.role === "assistant" && m.toolCalls) {
+      const remaining = m.toolCalls.filter((c) => answeredCallIds.has(c.id));
+      if (remaining.length !== m.toolCalls.length) {
+        return remaining.length
+          ? { ...m, toolCalls: remaining }
+          : { role: "assistant" as const, content: m.content };
+      }
+    }
+    return m;
+  });
+}
+
 async function resolvePhotoImages(
   photoIds: number[],
   vision: boolean,
@@ -139,7 +181,9 @@ export async function runAgentTurn(params: AgentTurnParams): Promise<AgentTurnRe
   const tools = toolSpecs(AGENT_TOOLS);
   const toolContext: ToolContext = { userId, provider, model };
 
-  let history: AgentMessage[] = getConversationMessages(conversationId, HISTORY_LIMIT);
+  let history: AgentMessage[] = sanitizeHistory(
+    getConversationMessages(conversationId, HISTORY_LIMIT),
+  );
   let assistantMessage: AgentMessage = { role: "assistant", content: "" };
 
   for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {

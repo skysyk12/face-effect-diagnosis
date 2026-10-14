@@ -7,8 +7,8 @@ import {
 } from "./logTools";
 import { analyzePhotoTool, listPhotosTool, setPhotoDateTool } from "./photoTools";
 import { getProfileTool, updateProfileTool } from "./profileTools";
-import { listProductsTool } from "./productTools";
-import { completeRoutineTool, getRoutineTool } from "./routineTools";
+import { listProductsTool, saveProductTool } from "./productTools";
+import { addRoutineStepTool, completeRoutineTool, getRoutineTool } from "./routineTools";
 import { saveMemoryTool, searchMemoriesTool } from "./memoryTools";
 import { comparePhotosTool } from "./comparisonTools";
 
@@ -28,7 +28,9 @@ export const AGENT_TOOLS: Record<string, ToolDefinition> = {
   [getProfileTool.name]: getProfileTool,
   [updateProfileTool.name]: updateProfileTool,
   [listProductsTool.name]: listProductsTool,
+  [saveProductTool.name]: saveProductTool,
   [getRoutineTool.name]: getRoutineTool,
+  [addRoutineStepTool.name]: addRoutineStepTool,
   [completeRoutineTool.name]: completeRoutineTool,
   [saveMemoryTool.name]: saveMemoryTool,
   [searchMemoriesTool.name]: searchMemoriesTool,
@@ -42,12 +44,14 @@ export const TOOL_START_LABELS: Record<string, string> = {
   get_today_context: "正在获取今日情况…",
   save_log: "正在保存记录…",
   list_photos: "正在查看照片档案…",
-  set_photo_date: "正在更正照片日期…",
   analyze_photo: "正在分析照片…",
+  set_photo_date: "正在更正照片日期…",
   get_profile: "正在读取档案…",
   update_profile: "正在更新档案…",
   list_products: "正在查看产品清单…",
+  save_product: "正在写入产品库…",
   get_routine: "正在读取护肤流程…",
+  add_routine_step: "正在添加流程步骤…",
   complete_routine: "正在记录护肤完成…",
   save_memory: "正在保存记忆…",
   search_memories: "正在检索记忆…",

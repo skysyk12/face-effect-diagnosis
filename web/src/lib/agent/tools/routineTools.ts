@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+  addRoutineStep,
   completeRoutine,
   getRoutineStreak,
   getRoutineSteps,
@@ -77,6 +78,51 @@ export const completeRoutineTool = defineTool({
         created,
         streakDays,
       },
+    };
+  },
+});
+
+export const addRoutineStepTool = defineTool({
+  name: "add_routine_step",
+  description:
+    "向早安/晚安流程模板追加一个步骤。用户描述自己的护肤流程顺序（如「早上：洁面→药膏→保湿→防晒」）时，按顺序逐步调用建立模板。优先用 product_id 关联产品库里的产品（先 list_products 拿 id），库里没有的产品用 product_name 自由文本。调用前先 get_routine 确认该步骤不存在，避免重复。",
+  inputSchema: z.object({
+    routine_type: routineTypeSchema,
+    product_id: z.number().int().positive().optional().describe("产品库中的产品 id（优先）"),
+    product_name: z.string().optional().describe("自由文本步骤名（产品不在库中时用）"),
+    step_order: z.number().int().positive().optional().describe("步骤序号；省略则追加到末尾"),
+    notes: z.string().optional().describe("执行要点（如「等 3-5 分钟成膜」）"),
+  }),
+  execute: async (input, ctx) => {
+    if (input.product_id === undefined && !input.product_name) {
+      return {
+        result: { ok: false, error: "product_id 和 product_name 至少传一个" },
+        display: "缺少步骤产品信息",
+      };
+    }
+    const step = addRoutineStep(ctx.userId, {
+      routine_type: input.routine_type,
+      product_id: input.product_id,
+      product_name: input.product_name,
+      step_order: input.step_order,
+      notes: input.notes ?? null,
+    });
+    if (!step) {
+      return {
+        result: { ok: false, error: input.product_id !== undefined ? `产品 #${input.product_id} 不存在` : "步骤创建失败" },
+        display: "步骤创建失败",
+      };
+    }
+    const label = input.routine_type === "morning" ? "早安" : "晚安";
+    return {
+      result: {
+        ok: true,
+        step_id: step.id,
+        routine_type: input.routine_type,
+        step_order: step.step_order,
+        product_name: step.product_name,
+      },
+      display: `已添加${label}流程第 ${step.step_order} 步「${step.product_name}」`,
     };
   },
 });

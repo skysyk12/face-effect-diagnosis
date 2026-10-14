@@ -22,6 +22,8 @@ export function invalidateMemories(): void {
 /** Agent 写操作（聊天回合）后的标准失效集合：logs + archive + memories + 四档 insights。 */
 export function invalidateAfterAgentWrite(): void {
   invalidate(keys.archive);
+  invalidate(keys.products);
+  invalidate(keys.routine);
   invalidateMemories();
   for (const d of RANGES) {
     invalidate(keys.logs(d));
