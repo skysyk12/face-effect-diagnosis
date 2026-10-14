@@ -1,6 +1,8 @@
 import { z } from "zod";
-import { getPhotoById, listPhotos, updatePhotoAnalysis } from "@/lib/db";
-import { resolveImagePath } from "@/lib/paths";
+import fs from "fs";
+import path from "path";
+import { getPhotoById, listPhotos, updatePhotoAnalysis, updatePhotoDate } from "@/lib/db";
+import { LUMINA_ROOT, resolveImagePath } from "@/lib/paths";
 import { toDateStr } from "@/lib/dates";
 import { extractSkinMetrics, modelSupportsVision } from "@/lib/ai/text";
 import { dateSchema, defineTool } from "./registry";
@@ -10,7 +12,7 @@ import { dateSchema, defineTool } from "./registry";
 export const listPhotosTool = defineTool({
   name: "list_photos",
   description:
-    "查询照片档案列表（id、拍摄日期、左右脸、是否已分析、缩略 URL）。用于回顾某段时间的照片。",
+    "查询照片档案列表（id、拍摄日期、左右脸、是否已分析、缩略 URL）。date_unverified=true 表示该照片 EXIF 缺失、日期是上传当天兜底，可能不准，应主动问用户实际拍摄日期并用 set_photo_date 更正。",
   inputSchema: z.object({
     date: dateSchema.optional().describe("指定日期"),
     from: dateSchema.optional().describe("起始日期（含）"),
@@ -36,6 +38,7 @@ export const listPhotosTool = defineTool({
           side: p.side,
           analyzed: p.analysis !== null,
           analysis: p.analysis,
+          date_unverified: p.date_source === "fallback",
           url: `/api/images?id=${p.id}`,
         })),
       },
@@ -105,6 +108,77 @@ export const analyzePhotoTool = defineTool({
         acneCount: analysis.acne_count,
         summary: analysis.summary,
       },
+    };
+  },
+});
+
+/**
+ * Build the canonical `<date>_<side>_<name>` file name for a photo whose
+ * date was corrected, keeping the original name part. Renames on disk and
+ * returns the new project-relative path, or null when nothing can move.
+ */
+function renamePhotoFile(photo: { file_path: string; log_date: string; side: string }, newDate: string): string | null {
+  const abs = resolveImagePath(photo.file_path);
+  if (!abs) return null;
+  const base = path.basename(abs);
+  const prefix = `${photo.log_date}_${photo.side}_`;
+  const namePart = base.startsWith(prefix) ? base.slice(prefix.length) : base;
+  const ext = path.extname(namePart);
+  const stem = namePart.slice(0, namePart.length - ext.length);
+  const dir = path.dirname(abs);
+
+  let candidate = path.join(dir, `${newDate}_${photo.side}_${stem}${ext}`);
+  let n = 2;
+  while (candidate !== abs && fs.existsSync(candidate)) {
+    candidate = path.join(dir, `${newDate}_${photo.side}_${stem}_${n}${ext}`);
+    n += 1;
+  }
+  if (candidate === abs) return null; // 日期没变，无需改名
+  try {
+    fs.renameSync(abs, candidate);
+    return path.relative(LUMINA_ROOT, candidate).split(path.sep).join("/");
+  } catch {
+    return null;
+  }
+}
+
+export const setPhotoDateTool = defineTool({
+  name: "set_photo_date",
+  description:
+    "用户口头确认照片的实际拍摄日期后调用，更正照片日期（EXIF 缺失时日期曾是上传当天兜底）。同时会把文件重命名为规范格式。",
+  inputSchema: z.object({
+    photo_id: z.number().int().positive().describe("照片 id（来自 list_photos）"),
+    date: dateSchema.describe("用户确认的实际拍摄日期"),
+  }),
+  execute: async (input) => {
+    const photo = getPhotoById(input.photo_id);
+    if (!photo) {
+      return {
+        result: { ok: false, error: `照片 #${input.photo_id} 不存在` },
+        display: `照片 #${input.photo_id} 不存在`,
+      };
+    }
+    if (input.date === photo.log_date) {
+      updatePhotoDate(photo.id, input.date); // 仅标记为用户已确认
+      return {
+        result: { ok: true, photo_id: photo.id, date: input.date, changed: false },
+        display: `照片 #${photo.id} 日期确认无误（${input.date}）`,
+      };
+    }
+
+    const newRel = renamePhotoFile(photo, input.date);
+    updatePhotoDate(photo.id, input.date, newRel ?? undefined);
+
+    return {
+      result: {
+        ok: true,
+        photo_id: photo.id,
+        date: input.date,
+        previous_date: photo.log_date,
+        renamed: newRel !== null,
+        changed: true,
+      },
+      display: `已更正照片 #${photo.id} 日期：${photo.log_date} → ${input.date}`,
     };
   },
 });

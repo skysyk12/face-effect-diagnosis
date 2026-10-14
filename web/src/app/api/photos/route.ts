@@ -35,6 +35,7 @@ export async function POST(req: NextRequest) {
     date: string;
     side: string;
     file: string;
+    dateUnverified: boolean;
   }[] = [];
   const errors: { file: string; error: string }[] = [];
 
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
         file_path: rel,
         side: saved.side === "left" || saved.side === "right" ? saved.side : "unknown",
         source: "upload",
+        date_source: saved.dateSource,
       });
 
       photos.push({
@@ -63,6 +65,7 @@ export async function POST(req: NextRequest) {
         date: photo.log_date,
         side: photo.side,
         file: saved.originalName,
+        dateUnverified: photo.date_source === "fallback",
       });
     } catch (e) {
       errors.push({

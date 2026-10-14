@@ -482,6 +482,7 @@ export interface PhotoCreateInput {
   file_path: string;
   side: "left" | "right" | "unknown";
   source: "upload" | "legacy" | "agent";
+  date_source?: "exif" | "fallback" | "user";
   log_id?: number | null;
 }
 
@@ -493,6 +494,7 @@ interface RawPhotoRow {
   file_path: string;
   side: "left" | "right" | "unknown";
   source: "upload" | "legacy" | "agent";
+  date_source: "exif" | "fallback" | "user";
   analysis_json: string | null;
   created_at: string | null;
 }
@@ -514,8 +516,8 @@ function toPhotoRow(raw: RawPhotoRow): PhotoRow {
 export function createPhoto(input: PhotoCreateInput): PhotoRow {
   const db = getDb();
   db.prepare(
-    `INSERT OR IGNORE INTO photos (user_id, log_id, log_date, file_path, side, source)
-     VALUES (?, ?, ?, ?, ?, ?)`,
+    `INSERT OR IGNORE INTO photos (user_id, log_id, log_date, file_path, side, source, date_source)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
   ).run(
     input.user_id,
     input.log_id ?? null,
@@ -523,6 +525,7 @@ export function createPhoto(input: PhotoCreateInput): PhotoRow {
     input.file_path,
     input.side,
     input.source,
+    input.date_source ?? "exif",
   );
   const row = db
     .prepare("SELECT * FROM photos WHERE file_path = ? LIMIT 1")
@@ -581,6 +584,22 @@ export function updatePhotoAnalysis(id: number, analysis: PhotoAnalysis): void {
   getDb()
     .prepare("UPDATE photos SET analysis_json = ? WHERE id = ?")
     .run(JSON.stringify(analysis), id);
+}
+
+/**
+ * Correct a photo's date after the user confirms it (EXIF was missing).
+ * Also updates file_path when the on-disk file was renamed to match.
+ */
+export function updatePhotoDate(id: number, logDate: string, filePath?: string): void {
+  if (filePath) {
+    getDb()
+      .prepare("UPDATE photos SET log_date = ?, date_source = 'user', file_path = ? WHERE id = ?")
+      .run(logDate, filePath, id);
+  } else {
+    getDb()
+      .prepare("UPDATE photos SET log_date = ?, date_source = 'user' WHERE id = ?")
+      .run(logDate, id);
+  }
 }
 
 /** Link photo rows to a log (used by save_log's photo_ids parameter). */

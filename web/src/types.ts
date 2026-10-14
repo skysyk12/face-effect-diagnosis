@@ -30,6 +30,8 @@ export interface PhotoRow {
   file_path: string;
   side: "left" | "right" | "unknown";
   source: "upload" | "legacy" | "agent";
+  /** 日期来源：exif=拍摄时间；fallback=EXIF 缺失兜底为上传日（待用户确认）；user=用户确认 */
+  date_source: "exif" | "fallback" | "user";
   analysis: PhotoAnalysis | null;
   created_at: string | null;
 }

@@ -5,7 +5,7 @@ import {
   queryLogsTool,
   saveLogTool,
 } from "./logTools";
-import { analyzePhotoTool, listPhotosTool } from "./photoTools";
+import { analyzePhotoTool, listPhotosTool, setPhotoDateTool } from "./photoTools";
 import { getProfileTool, updateProfileTool } from "./profileTools";
 import { listProductsTool } from "./productTools";
 import { completeRoutineTool, getRoutineTool } from "./routineTools";
@@ -24,6 +24,7 @@ export const AGENT_TOOLS: Record<string, ToolDefinition> = {
   [saveLogTool.name]: saveLogTool,
   [listPhotosTool.name]: listPhotosTool,
   [analyzePhotoTool.name]: analyzePhotoTool,
+  [setPhotoDateTool.name]: setPhotoDateTool,
   [getProfileTool.name]: getProfileTool,
   [updateProfileTool.name]: updateProfileTool,
   [listProductsTool.name]: listProductsTool,
@@ -41,6 +42,7 @@ export const TOOL_START_LABELS: Record<string, string> = {
   get_today_context: "正在获取今日情况…",
   save_log: "正在保存记录…",
   list_photos: "正在查看照片档案…",
+  set_photo_date: "正在更正照片日期…",
   analyze_photo: "正在分析照片…",
   get_profile: "正在读取档案…",
   update_profile: "正在更新档案…",

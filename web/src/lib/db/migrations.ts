@@ -386,6 +386,18 @@ export const MIGRATIONS: Migration[] = [
       `);
     },
   },
+  {
+    version: 7,
+    name: "photos date_source",
+    up: (db) => {
+      // 照片日期来源：exif=EXIF 拍摄时间；fallback=EXIF 缺失兜底为上传当天
+      // （agent 应主动问用户实际日期）；user=用户口头确认后用 set_photo_date 更正。
+      db.exec(`
+        ALTER TABLE photos ADD COLUMN date_source TEXT NOT NULL DEFAULT 'exif'
+          CHECK (date_source IN ('exif','fallback','user'));
+      `);
+    },
+  },
 ];
 
 /** Apply all pending migrations inside transactions. */

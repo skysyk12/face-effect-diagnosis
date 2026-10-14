@@ -1,5 +1,7 @@
 import fs from "fs";
 import path from "path";
+import { execFile } from "child_process";
+import { promisify } from "util";
 import exifr from "exifr";
 import sharp from "sharp";
 import { IMAGES_DIR } from "./paths";
@@ -8,11 +10,33 @@ import { IMAGES_DIR } from "./paths";
  * Image utilities — port of utils/image_utils.py plus the upload
  * handling that lived in ui_home.process_quick_capture.
  *
- * HEIC: browsers cannot display HEIC, so the frontend converts HEIC
- * files to JPEG with heic2any before uploading. One legacy HEIC file
- * may exist in the photo library from the Python era; serving it will
- * gracefully fail with a placeholder.
+ * HEIC: the frontend converts HEIC → JPEG with heic2any before upload;
+ * when that fails (e.g. some iPhone HEIC variants) the server falls back
+ * to macOS `sips` in saveUploadWithMeta, since libvips cannot decode
+ * HEIC for display or vision analysis.
  */
+
+const execFileAsync = promisify(execFile);
+
+/** Convert a HEIC/HEIF buffer to JPEG via macOS `sips`. Returns null on failure. */
+async function heicToJpegBuffer(buffer: Buffer, tag: string): Promise<Buffer | null> {
+  const inPath = path.join(IMAGES_DIR, `heic_conv_${tag}.heic`);
+  const outPath = path.join(IMAGES_DIR, `heic_conv_${tag}.jpeg`);
+  try {
+    fs.writeFileSync(inPath, buffer);
+    await execFileAsync(
+      "sips",
+      ["-s", "format", "jpeg", inPath, "--out", outPath],
+      { timeout: 30_000 },
+    );
+    return fs.readFileSync(outPath);
+  } catch {
+    return null;
+  } finally {
+    fs.rmSync(inPath, { force: true });
+    fs.rmSync(outPath, { force: true });
+  }
+}
 
 /** Extract the capture date from EXIF (DateTimeOriginal, fallback CreateDate/DateTime). */
 export async function getImageTakenDate(buffer: Buffer): Promise<string | null> {
@@ -62,6 +86,8 @@ export interface SavedUpload {
   tempPath: string;
   finalPath: string;
   date: string;
+  /** exif=来自拍摄时间；fallback=EXIF 缺失兜底为上传当天（日期待用户确认） */
+  dateSource: "exif" | "fallback";
   side: string;
   originalName: string;
 }
@@ -78,11 +104,27 @@ export async function saveUploadWithMeta(
 ): Promise<SavedUpload> {
   fs.mkdirSync(IMAGES_DIR, { recursive: true });
 
-  const cleanName = sanitizeFilename(originalName);
-  const tempPath = path.join(IMAGES_DIR, `temp_${cleanName}`);
-  fs.writeFileSync(tempPath, buffer);
+  let cleanName = sanitizeFilename(originalName);
 
+  // EXIF date is read from the original buffer (HEIC EXIF is intact there)
   const exifDate = await getImageTakenDate(buffer);
+
+  // Server-side HEIC fallback: heic2any may fail in the browser; libvips
+  // cannot decode HEIC, so convert via macOS `sips` to keep the stored
+  // file analyzable and displayable.
+  let body = buffer;
+  if (/\.hei[cf]$/i.test(cleanName)) {
+    const tag = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const converted = await heicToJpegBuffer(buffer, tag);
+    if (converted) {
+      body = converted;
+      cleanName = cleanName.replace(/\.hei[cf]$/i, ".jpeg");
+    }
+  }
+
+  const tempPath = path.join(IMAGES_DIR, `temp_${cleanName}`);
+  fs.writeFileSync(tempPath, body);
+
   const targetDate = exifDate ?? today;
 
   let side = "unknown";
@@ -93,5 +135,12 @@ export async function saveUploadWithMeta(
   const finalPath = path.join(IMAGES_DIR, `${targetDate}_${side}_${cleanName}`);
   fs.renameSync(tempPath, finalPath);
 
-  return { tempPath, finalPath, date: targetDate, side, originalName: cleanName };
+  return {
+    tempPath,
+    finalPath,
+    date: targetDate,
+    dateSource: exifDate ? "exif" : "fallback",
+    side,
+    originalName: cleanName,
+  };
 }
