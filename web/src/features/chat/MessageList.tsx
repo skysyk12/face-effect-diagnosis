@@ -537,7 +537,7 @@ export default function MessageList({ messages, sending, error, onDismissError, 
             <motion.img
               src={`/api/images?id=${lightboxId}`}
               alt={`照片 ${lightboxId}`}
-              className="max-h-full max-w-full rounded-2xl object-contain shadow-pop"
+              className="max-h-[calc(100dvh-3rem)] max-w-[calc(100vw-3rem)] rounded-2xl object-contain shadow-pop"
               initial={{ scale: 0.92, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}

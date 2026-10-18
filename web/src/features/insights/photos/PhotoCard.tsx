@@ -21,12 +21,18 @@ export function PhotoCard({ photo, onOpen }: { photo: PhotoEntry; onOpen?: (p: P
         <div className="text-sm font-medium">{formatDateShort(photo.date)}</div>
         <div className="text-xs text-ink-3">{sideLabel(photo.side)}</div>
         <div className="mt-1.5 flex gap-1.5">
-          <Chip color="red" className="px-2 py-0.5 text-[0.7rem]">
-            红 {photo.redness}
-          </Chip>
-          <Chip color="purple" className="px-2 py-0.5 text-[0.7rem]">
-            痘 {photo.acne}
-          </Chip>
+          {photo.redness === null && photo.acne === null ? (
+            <span className="text-[0.7rem] text-ink-3">未分析</span>
+          ) : (
+            <>
+              <Chip color="red" className="px-2 py-0.5 text-[0.7rem]">
+                红 {photo.redness ?? "—"}
+              </Chip>
+              <Chip color="purple" className="px-2 py-0.5 text-[0.7rem]">
+                痘 {photo.acne ?? "—"}
+              </Chip>
+            </>
+          )}
         </div>
       </div>
     </>

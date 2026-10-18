@@ -3,6 +3,7 @@ import type {
   InsightsPayload,
   LogRow,
   PhotoEntry,
+  PhotoRow,
   ProductRow,
   RoutineStepRow,
 } from "@/types";
@@ -211,6 +212,15 @@ export const api = {
       { method: "POST", body: form },
     );
   },
+
+  updatePhoto: (id: number, body: { side?: "left" | "right" | "unknown"; date?: string }) =>
+    request<{ photo: PhotoRow }>(`/api/photos/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+
+  deletePhoto: (id: number) => request<{ ok: true }>(`/api/photos/${id}`, { method: "DELETE" }),
 
   // ===== Data views =====
   getLogs: (days: number) =>

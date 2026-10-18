@@ -13,6 +13,7 @@ import {
 } from "@/lib/constants";
 import { CardHeader } from "@/components/ui/card";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
+import { Select } from "@/components/ui/select";
 import { Pressable, StaggerItem } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 
@@ -140,18 +141,14 @@ export default function MemorySection() {
       {/* 手动添加 */}
       {!showArchived && (
         <div className="mb-3 flex gap-1.5">
-          <select
+          <Select
             value={draftKind}
-            onChange={(e) => setDraftKind(e.target.value as MemoryKind)}
-            className="shrink-0 cursor-pointer rounded-xl border border-line bg-surface px-2 text-sm outline-none"
-            aria-label="记忆分类"
-          >
-            {MEMORY_KINDS.map((k) => (
-              <option key={k} value={k}>
-                {MEMORY_KIND_LABELS[k]}
-              </option>
-            ))}
-          </select>
+            onChange={(v) => setDraftKind(v as MemoryKind)}
+            options={MEMORY_KINDS.map((k) => ({ value: k, label: MEMORY_KIND_LABELS[k] }))}
+            className="w-[7.5rem] shrink-0"
+            size="sm"
+            ariaLabel="记忆分类"
+          />
           <input
             value={draft}
             onChange={(e) => setDraft(e.target.value)}

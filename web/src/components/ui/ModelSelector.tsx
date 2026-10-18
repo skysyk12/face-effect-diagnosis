@@ -1,6 +1,7 @@
 "use client";
 
 import { useModel } from "./ModelProvider";
+import { Select } from "./select";
 
 /**
  * Model picker, driven by ModelProvider — switching a model updates every
@@ -25,42 +26,33 @@ export default function ModelSelector() {
   const modelInfo =
     providerInfo.models.find((m) => m.id === selection.model) ?? providerInfo.models[0];
 
-  const selectClass =
-    "h-9 w-full cursor-pointer rounded-xl border border-line bg-surface px-2 text-[13px] text-ink outline-none transition-shadow focus:border-accent focus:shadow-[0_0_0_3px_var(--accent-soft)]";
-
   return (
     <div>
       <div className="mb-2 text-[0.7rem] font-semibold uppercase tracking-[0.08em] text-ink-3">
         AI 模型
       </div>
 
-      <select
-        className={`${selectClass} mb-2`}
+      <Select
         value={selection.provider}
-        onChange={(e) => {
-          const provider = e.target.value;
-          setSelection({ provider, model: models[provider].models[0].id });
-        }}
-      >
-        {providers.map((p) => (
-          <option key={p} value={p}>
-            {models[p].name}
-          </option>
-        ))}
-      </select>
+        onChange={(provider) =>
+          setSelection({ provider, model: models[provider].models[0].id })
+        }
+        options={providers.map((p) => ({ value: p, label: models[p].name }))}
+        className="mb-2"
+        size="sm"
+        ariaLabel="模型提供商"
+      />
 
-      <select
-        className={selectClass}
+      <Select
         value={modelInfo.id}
-        onChange={(e) => setSelection({ provider: selection.provider, model: e.target.value })}
-      >
-        {providerInfo.models.map((m) => (
-          <option key={m.id} value={m.id}>
-            {m.name}
-            {!m.supportsTools ? "（不支持工具调用）" : ""}
-          </option>
-        ))}
-      </select>
+        onChange={(model) => setSelection({ provider: selection.provider, model })}
+        options={providerInfo.models.map((m) => ({
+          value: m.id,
+          label: `${m.name}${m.supportsTools ? "" : "（不支持工具调用）"}`,
+        }))}
+        size="sm"
+        ariaLabel="模型"
+      />
 
       <div className="mt-2 text-xs leading-snug text-ink-2">{modelInfo.desc}</div>
       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">

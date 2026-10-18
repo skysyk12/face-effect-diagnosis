@@ -9,6 +9,7 @@ __pycache__/
 .DS_Store
 .idea/
 .vscode/
+.claude/
 .venv/
 venv/
 build/
@@ -20,3 +21,4 @@ images/
 
 # local app state (sqlite wal/shm, backups, secrets)
 data/
+.tcc-probe

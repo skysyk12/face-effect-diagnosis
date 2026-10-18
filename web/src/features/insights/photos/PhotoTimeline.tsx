@@ -35,7 +35,10 @@ export function PhotoTimeline({
                     loading="lazy"
                   />
                   <div className="mt-1 text-center text-xs text-ink-3">
-                    {sideLabel(photo.side)} · 红 {photo.redness} 痘 {photo.acne}
+                    {sideLabel(photo.side)}
+                    {photo.redness === null && photo.acne === null
+                      ? " · 未分析"
+                      : ` · 红 ${photo.redness ?? "—"} 痘 ${photo.acne ?? "—"}`}
                   </div>
                 </button>
               ))}

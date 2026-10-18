@@ -9,7 +9,8 @@ import { invalidate } from "@/lib/api/hooks";
 import { keys } from "@/lib/api/keys";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
 import { PopIn, StaggerItem } from "@/lib/motion";
@@ -149,15 +150,18 @@ export default function RoutineEditor({
           {useExisting && activeProducts.length > 0 ? (
             <div>
               <label className="mb-1 block text-[0.8rem] font-medium">选择在用产品</label>
-              <Select value={productId} onChange={(e) => setProductId(e.target.value)}>
-                <option value="">请选择…</option>
-                {activeProducts.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {CATEGORY_EMOJI[p.category] ?? ""} {p.name}
-                    {p.brand ? `（${p.brand}）` : ""} · {p.category}
-                  </option>
-                ))}
-              </Select>
+              <Select
+                ariaLabel="选择在用产品"
+                value={productId}
+                onChange={setProductId}
+                options={[
+                  { value: "", label: "请选择…" },
+                  ...activeProducts.map((p) => ({
+                    value: String(p.id),
+                    label: `${CATEGORY_EMOJI[p.category] ?? ""} ${p.name}${p.brand ? `（${p.brand}）` : ""} · ${p.category}`,
+                  })),
+                ]}
+              />
             </div>
           ) : (
             <div className="space-y-3">
@@ -177,13 +181,12 @@ export default function RoutineEditor({
                 </div>
                 <div>
                   <label className="mb-1 block text-[0.8rem] font-medium">类别</label>
-                  <Select value={freeCategory} onChange={(e) => setFreeCategory(e.target.value)}>
-                    {PRODUCT_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </Select>
+                  <Select
+                    ariaLabel="步骤类别"
+                    value={freeCategory}
+                    onChange={setFreeCategory}
+                    options={PRODUCT_CATEGORIES.map((c) => ({ value: c, label: c }))}
+                  />
                 </div>
               </div>
             </div>

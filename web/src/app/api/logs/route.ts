@@ -22,13 +22,15 @@ export async function GET(req: NextRequest) {
 
   const photos: PhotoEntry[] = listPhotos({ limit: 500 }).map((photo) => {
     const log = logByDate.get(photo.log_date);
+    // 指标优先取照片自己的 AI 分析，其次当日日志；都没有留 null
+    //（前端显示"未分析"），绝不兜底成 0 —— 0 是"皮肤很好"的意思。
     return {
       id: photo.id,
       date: photo.log_date,
       path: photo.file_path,
       side: photo.side,
-      redness: log?.redness_score ?? 0,
-      acne: log?.acne_count ?? 0,
+      redness: photo.analysis?.redness ?? log?.redness_score ?? null,
+      acne: photo.analysis?.acne_count ?? log?.acne_count ?? null,
     };
   });
 

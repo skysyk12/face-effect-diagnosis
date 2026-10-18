@@ -613,3 +613,13 @@ export function deletePhoto(id: number): boolean {
   const info = getDb().prepare("DELETE FROM photos WHERE id = ?").run(id);
   return info.changes > 0;
 }
+
+/** Correct the cheek side of a photo (left/right/unknown). */
+export function updatePhotoSide(id: number, side: "left" | "right" | "unknown"): void {
+  getDb().prepare("UPDATE photos SET side = ? WHERE id = ?").run(side, id);
+}
+
+/** Update only the stored file path (e.g. after a side-only rename). */
+export function updatePhotoFilePath(id: number, filePath: string): void {
+  getDb().prepare("UPDATE photos SET file_path = ? WHERE id = ?").run(filePath, id);
+}

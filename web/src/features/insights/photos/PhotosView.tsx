@@ -63,7 +63,11 @@ export default function PhotosView() {
         <PhotoCompare photos={photos} />
       )}
 
-      <PhotoLightbox photo={lightbox} onClose={() => setLightbox(null)} />
+      <PhotoLightbox
+        photo={lightbox}
+        onClose={() => setLightbox(null)}
+        onChanged={setLightbox}
+      />
     </div>
   );
 }

@@ -6,7 +6,8 @@ import { PRODUCT_CATEGORIES } from "@/lib/constants";
 import { api } from "@/lib/api/client";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { ErrorBanner } from "@/components/ui/error-banner";
 import { toProductPayload, validateProduct, type ProductForm } from "./validateProduct";
 
@@ -89,13 +90,12 @@ export default function ProductFormDialog({
           </div>
           <div>
             <label className={fieldLabel}>类别</label>
-            <Select value={form.category} onChange={(e) => patch({ category: e.target.value })}>
-              {PRODUCT_CATEGORIES.map((c) => (
-                <option key={c} value={c}>
-                  {c}
-                </option>
-              ))}
-            </Select>
+            <Select
+              ariaLabel="产品类别"
+              value={form.category}
+              onChange={(v) => patch({ category: v })}
+              options={PRODUCT_CATEGORIES.map((c) => ({ value: c, label: c }))}
+            />
           </div>
         </div>
         <div className="grid grid-cols-2 gap-3">

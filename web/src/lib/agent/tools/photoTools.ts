@@ -1,8 +1,7 @@
 import { z } from "zod";
-import fs from "fs";
-import path from "path";
 import { getPhotoById, listPhotos, updatePhotoAnalysis, updatePhotoDate } from "@/lib/db";
-import { LUMINA_ROOT, resolveImagePath } from "@/lib/paths";
+import { renamePhotoFile } from "@/lib/images";
+import { resolveImagePath } from "@/lib/paths";
 import { toDateStr } from "@/lib/dates";
 import { extractSkinMetrics, modelSupportsVision } from "@/lib/ai/text";
 import { dateSchema, defineTool } from "./registry";
@@ -112,36 +111,6 @@ export const analyzePhotoTool = defineTool({
   },
 });
 
-/**
- * Build the canonical `<date>_<side>_<name>` file name for a photo whose
- * date was corrected, keeping the original name part. Renames on disk and
- * returns the new project-relative path, or null when nothing can move.
- */
-function renamePhotoFile(photo: { file_path: string; log_date: string; side: string }, newDate: string): string | null {
-  const abs = resolveImagePath(photo.file_path);
-  if (!abs) return null;
-  const base = path.basename(abs);
-  const prefix = `${photo.log_date}_${photo.side}_`;
-  const namePart = base.startsWith(prefix) ? base.slice(prefix.length) : base;
-  const ext = path.extname(namePart);
-  const stem = namePart.slice(0, namePart.length - ext.length);
-  const dir = path.dirname(abs);
-
-  let candidate = path.join(dir, `${newDate}_${photo.side}_${stem}${ext}`);
-  let n = 2;
-  while (candidate !== abs && fs.existsSync(candidate)) {
-    candidate = path.join(dir, `${newDate}_${photo.side}_${stem}_${n}${ext}`);
-    n += 1;
-  }
-  if (candidate === abs) return null; // 日期没变，无需改名
-  try {
-    fs.renameSync(abs, candidate);
-    return path.relative(LUMINA_ROOT, candidate).split(path.sep).join("/");
-  } catch {
-    return null;
-  }
-}
-
 export const setPhotoDateTool = defineTool({
   name: "set_photo_date",
   description:
@@ -166,7 +135,7 @@ export const setPhotoDateTool = defineTool({
       };
     }
 
-    const newRel = renamePhotoFile(photo, input.date);
+    const newRel = renamePhotoFile(photo, input.date, photo.side);
     updatePhotoDate(photo.id, input.date, newRel ?? undefined);
 
     return {

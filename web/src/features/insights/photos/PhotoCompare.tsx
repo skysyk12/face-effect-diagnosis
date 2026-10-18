@@ -6,7 +6,7 @@ import { LoaderCircle, Sparkles, TriangleAlert } from "lucide-react";
 import { api, type ComparisonItem } from "@/lib/api/client";
 import { errorMessage } from "@/components/ui/error-banner";
 import { Card } from "@/components/ui/card";
-import { Select } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { Pressable } from "@/lib/motion";
 import { cn } from "@/lib/cn";
 import { daysBetween, formatDateLong, imageUrl, sideLabel } from "./utils";
@@ -112,8 +112,10 @@ export function PhotoCompare({ photos }: { photos: PhotoEntry[] }) {
   const before = beforePhotos[Math.min(beforeIdx, beforePhotos.length - 1)];
   const after = afterPhotos[Math.min(afterIdx, afterPhotos.length - 1)];
 
-  const rednessDiff = before && after ? after.redness - before.redness : 0;
-  const acneDiff = before && after ? after.acne - before.acne : 0;
+  const rednessDiff =
+    before?.redness != null && after?.redness != null ? after.redness - before.redness : null;
+  const acneDiff =
+    before?.acne != null && after?.acne != null ? after.acne - before.acne : null;
   const gapDays =
     effectiveBefore && effectiveAfter
       ? Math.abs(daysBetween(effectiveBefore, effectiveAfter))
@@ -188,30 +190,25 @@ export function PhotoCompare({ photos }: { photos: PhotoEntry[] }) {
             </div>
             <Select
               className="mb-2 w-full"
+              ariaLabel={`${col.label}日期`}
               value={col.date}
-              onChange={(e) => {
-                col.setDate(e.target.value);
+              onChange={(v) => {
+                col.setDate(v);
                 col.setIdx(0);
               }}
-            >
-              {uniqueDates.map((d) => (
-                <option key={d} value={d}>
-                  {formatDateLong(d)}
-                </option>
-              ))}
-            </Select>
+              options={uniqueDates.map((d) => ({ value: d, label: formatDateLong(d) }))}
+            />
             {col.list.length > 1 && (
               <Select
                 className="mb-3 w-full"
-                value={Math.min(col.idx, col.list.length - 1)}
-                onChange={(e) => col.setIdx(Number(e.target.value))}
-              >
-                {col.list.map((p, i) => (
-                  <option key={p.id ?? `${p.path}-${i}`} value={i}>
-                    {sideLabel(p.side)}
-                  </option>
-                ))}
-              </Select>
+                ariaLabel={`${col.label}照片`}
+                value={String(Math.min(col.idx, col.list.length - 1))}
+                onChange={(v) => col.setIdx(Number(v))}
+                options={col.list.map((p, i) => ({
+                  value: String(i),
+                  label: sideLabel(p.side),
+                }))}
+              />
             )}
             {col.photo && (
               <>
@@ -224,11 +221,11 @@ export function PhotoCompare({ photos }: { photos: PhotoEntry[] }) {
                 <div className="mt-3 flex gap-4">
                   <Card className="flex-1 py-3 text-center">
                     <div className="text-xs text-ink-3">泛红</div>
-                    <div className="text-2xl font-semibold">{col.photo.redness}</div>
+                    <div className="text-2xl font-semibold">{col.photo.redness ?? "—"}</div>
                   </Card>
                   <Card className="flex-1 py-3 text-center">
                     <div className="text-xs text-ink-3">痘痘</div>
-                    <div className="text-2xl font-semibold">{col.photo.acne}</div>
+                    <div className="text-2xl font-semibold">{col.photo.acne ?? "—"}</div>
                   </Card>
                 </div>
               </>
@@ -275,20 +272,24 @@ export function PhotoCompare({ photos }: { photos: PhotoEntry[] }) {
   );
 }
 
-function DiffValue({ label, diff }: { label: string; diff: number }) {
+function DiffValue({ label, diff }: { label: string; diff: number | null }) {
   return (
     <div>
       <div className="text-sm text-ink-3">{label}</div>
-      <div
-        className="text-4xl font-semibold"
-        style={{
-          color:
-            diff > 0 ? "var(--danger)" : diff < 0 ? "var(--success)" : "var(--ink-2)",
-        }}
-      >
-        {diff > 0 ? "+" : ""}
-        {diff}
-      </div>
+      {diff === null ? (
+        <div className="text-4xl font-semibold text-ink-3">—</div>
+      ) : (
+        <div
+          className="text-4xl font-semibold"
+          style={{
+            color:
+              diff > 0 ? "var(--danger)" : diff < 0 ? "var(--success)" : "var(--ink-2)",
+          }}
+        >
+          {diff > 0 ? "+" : ""}
+          {diff}
+        </div>
+      )}
     </div>
   );
 }

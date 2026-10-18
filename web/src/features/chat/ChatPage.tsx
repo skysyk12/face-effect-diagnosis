@@ -1,8 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { PanelLeft } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
+import { springSnappy } from "@/lib/motion";
 import SessionList from "./SessionList";
 import MessageList from "./MessageList";
 import Composer from "./Composer";
@@ -24,6 +26,29 @@ export default function ChatPage() {
   const photos = usePhotoUpload(session.setError);
   const sync = useSyncInbox();
   const [sessionsOpen, setSessionsOpen] = useState(false);
+  const [sessionsCollapsed, setSessionsCollapsed] = useState(false);
+
+  // 记住桌面会话列的折叠偏好
+  useEffect(() => {
+    try {
+      if (localStorage.getItem("lumina.chat.sessionsCollapsed") === "1") {
+        setSessionsCollapsed(true);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const toggleSessions = () => {
+    setSessionsCollapsed((v) => {
+      try {
+        localStorage.setItem("lumina.chat.sessionsCollapsed", v ? "0" : "1");
+      } catch {
+        /* ignore */
+      }
+      return !v;
+    });
+  };
 
   const handleSend = (text: string) => {
     if (session.sending || photos.uploading) return;
@@ -55,10 +80,18 @@ export default function ChatPage() {
 
   return (
     <div className="flex h-full min-h-0">
-      {/* 会话列（桌面） */}
-      <div className="hidden w-56 shrink-0 border-r border-line md:block">
-        <SessionList {...sessionListProps} />
-      </div>
+      {/* 会话列（桌面，可折叠为 0 宽） */}
+      <motion.div
+        initial={false}
+        animate={{ width: sessionsCollapsed ? 0 : 224 }}
+        transition={springSnappy}
+        data-sessions-panel
+        className="hidden shrink-0 overflow-hidden md:block"
+      >
+        <div className="h-full w-56 border-r border-line">
+          <SessionList {...sessionListProps} />
+        </div>
+      </motion.div>
 
       {/* 会话抽屉（移动端，同一组件实例） */}
       <Dialog open={sessionsOpen} onClose={() => setSessionsOpen(false)} title="会话">
@@ -75,6 +108,16 @@ export default function ChatPage() {
             className="grid h-8 w-8 cursor-pointer place-items-center rounded-lg text-ink-2 hover:bg-surface-2 md:hidden"
             onClick={() => setSessionsOpen(true)}
             title="会话列表"
+          >
+            <PanelLeft size={17} />
+          </button>
+          {/* 桌面：收起/展开会话列 */}
+          <button
+            className="hidden h-8 w-8 cursor-pointer place-items-center rounded-lg text-ink-2 hover:bg-surface-2 md:grid"
+            onClick={toggleSessions}
+            aria-expanded={!sessionsCollapsed}
+            aria-label={sessionsCollapsed ? "展开会话列表" : "收起会话列表"}
+            title={sessionsCollapsed ? "展开会话列表" : "收起会话列表"}
           >
             <PanelLeft size={17} />
           </button>

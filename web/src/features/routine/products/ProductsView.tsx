@@ -10,7 +10,8 @@ import { keys } from "@/lib/api/keys";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { StatCard } from "@/components/ui/stat-card";
-import { Input, Select } from "@/components/ui/input";
+import { Input } from "@/components/ui/input";
+import { Select } from "@/components/ui/select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ErrorBanner, errorMessage } from "@/components/ui/error-banner";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -135,26 +136,29 @@ export default function ProductsView() {
       {/* filters */}
       <div className="mb-5 flex flex-wrap gap-3">
         <Select
-          className="w-auto"
+          className="w-36"
+          ariaLabel="按状态筛选"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-        >
-          <option value="all">全部状态</option>
-          <option value="active">使用中</option>
-          <option value="inactive">已停用</option>
-        </Select>
+          onChange={(v) => setStatusFilter(v as StatusFilter)}
+          options={[
+            { value: "all", label: "全部状态" },
+            { value: "active", label: "使用中" },
+            { value: "inactive", label: "已停用" },
+          ]}
+        />
         <Select
-          className="w-auto"
+          className="w-40"
+          ariaLabel="按分类筛选"
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-        >
-          <option value="all">全部分类</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {CATEGORY_EMOJI[c] ?? ""} {c}
-            </option>
-          ))}
-        </Select>
+          onChange={setCategoryFilter}
+          options={[
+            { value: "all", label: "全部分类" },
+            ...categories.map((c) => ({
+              value: c,
+              label: `${CATEGORY_EMOJI[c] ?? ""} ${c}`,
+            })),
+          ]}
+        />
         <Input
           className="min-w-40 flex-1"
           placeholder="搜索名称或品牌…"

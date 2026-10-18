@@ -19,6 +19,14 @@ export function invalidateMemories(): void {
   invalidate(keys.memories("superseded"));
 }
 
+/** 照片增删改后的失效集合：照片列表挂在 logs 键上，趋势/洞察一并刷新。 */
+export function invalidatePhotoData(): void {
+  for (const d of RANGES) {
+    invalidate(keys.logs(d));
+    invalidate(keys.insights(d));
+  }
+}
+
 /** Agent 写操作（聊天回合）后的标准失效集合：logs + archive + memories + 四档 insights。 */
 export function invalidateAfterAgentWrite(): void {
   invalidate(keys.archive);

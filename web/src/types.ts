@@ -41,8 +41,9 @@ export interface PhotoEntry {
   date: string;
   path: string;
   side: string;
-  redness: number;
-  acne: number;
+  /** 优先取照片 AI 分析，其次当日日志；都没有为 null（显示"未分析"，不假装是 0） */
+  redness: number | null;
+  acne: number | null;
 }
 
 

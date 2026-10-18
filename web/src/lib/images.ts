@@ -4,7 +4,7 @@ import { execFile } from "child_process";
 import { promisify } from "util";
 import exifr from "exifr";
 import sharp from "sharp";
-import { IMAGES_DIR } from "./paths";
+import { IMAGES_DIR, LUMINA_ROOT, resolveImagePath } from "./paths";
 
 /**
  * Image utilities — port of utils/image_utils.py plus the upload
@@ -106,12 +106,13 @@ export async function saveUploadWithMeta(
 
   let cleanName = sanitizeFilename(originalName);
 
-  // EXIF date is read from the original buffer (HEIC EXIF is intact there)
-  const exifDate = await getImageTakenDate(buffer);
+  // EXIF date is read from the original buffer first (works for JPEG/PNG).
+  let exifDate = await getImageTakenDate(buffer);
 
-  // Server-side HEIC fallback: heic2any may fail in the browser; libvips
-  // cannot decode HEIC, so convert via macOS `sips` to keep the stored
-  // file analyzable and displayable.
+  // Server-side HEIC fallback: libvips cannot decode HEIC, so convert via
+  // macOS `sips` to keep the stored file analyzable and displayable. exifr
+  // cannot parse the HEIC container either, but sips preserves EXIF in the
+  // converted JPEG — so re-read the date from the converted buffer.
   let body = buffer;
   if (/\.hei[cf]$/i.test(cleanName)) {
     const tag = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -119,6 +120,7 @@ export async function saveUploadWithMeta(
     if (converted) {
       body = converted;
       cleanName = cleanName.replace(/\.hei[cf]$/i, ".jpeg");
+      exifDate ??= await getImageTakenDate(converted);
     }
   }
 
@@ -143,4 +145,44 @@ export async function saveUploadWithMeta(
     side,
     originalName: cleanName,
   };
+}
+
+/**
+ * Rename a stored photo to the canonical `<date>_<side>_<name>` form after
+ * its date and/or side changed. Returns the new root-relative path, or null
+ * when nothing changed / the rename failed (caller keeps the old path).
+ */
+export function renamePhotoFile(
+  photo: { file_path: string; log_date: string; side: string },
+  newDate: string,
+  newSide: string,
+): string | null {
+  const abs = resolveImagePath(photo.file_path);
+  if (!abs) return null;
+  const base = path.basename(abs);
+  const prefix = `${photo.log_date}_${photo.side}_`;
+  const namePart = base.startsWith(prefix) ? base.slice(prefix.length) : base;
+  const ext = path.extname(namePart);
+  const stem = namePart.slice(0, namePart.length - ext.length);
+  const dir = path.dirname(abs);
+
+  let candidate = path.join(dir, `${newDate}_${newSide}_${stem}${ext}`);
+  let n = 2;
+  while (candidate !== abs && fs.existsSync(candidate)) {
+    candidate = path.join(dir, `${newDate}_${newSide}_${stem}_${n}${ext}`);
+    n += 1;
+  }
+  if (candidate === abs) return null; // 没变，无需改名
+  try {
+    fs.renameSync(abs, candidate);
+    return path.relative(LUMINA_ROOT, candidate).split(path.sep).join("/");
+  } catch {
+    return null;
+  }
+}
+
+/** Delete a stored photo file; missing files are fine (idempotent). */
+export function deleteImageFile(relPath: string): void {
+  const abs = resolveImagePath(relPath);
+  if (abs) fs.rmSync(abs, { force: true });
 }
